@@ -158,7 +158,9 @@ export function render(card, avatar, avatars=new Map()) {
     panel(24,70,952,126);
     drawIcon(c,'date',48,108,44,blue);
     label(card.error?ui[card.error]:(card.server?ui.serverZone:ui.myZone)+'  '+card.zone,116,110,23,white,true);
-    label(card.error?ui.zoneHint:ui.serverZone+'  '+card.guildZone+'    ·    fs!stats tz reset',116,156,17,dim);
+    const hint=card.error?ui.zoneHint:card.server?ui.owner:card.followsServer?ui.followsServer:
+      ui.serverZone+'  '+card.guildZone+'    ·    fs!stats tz reset';
+    label(hint,116,156,17,dim);
   }else if(view==='language'){
     panel(24,70,952,126);
     drawIcon(c,'list',48,108,44,sea);

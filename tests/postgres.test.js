@@ -15,6 +15,24 @@ import {prepareCard,aboutMenu} from '../src/gateway.js';
 const guild='1583086167631335425',user='1583086167631335426',channel='1583086167631335427';
 const meta={name:'demo',owner:user,channels:new Map([[channel,'general']])};
 const msg={guild_id:guild,author:{id:user},channel_id:channel};
+test('only owners change server zones and personal defaults follow each server until overridden',()=>{
+  const stats=new PostgresStats({});
+  const run=(args='',id='45',g=guild)=>command(stats,{...msg,guild_id:g,author:{id},content:'fs!stats tz '+args},Date.now(),meta);
+  assert.equal(run().zone,'Asia/Tokyo');
+  assert.equal(run('server').picker,undefined);
+  assert.equal(run('server UTC').error,'owner');
+  assert.equal(run('server UTC',user).zone,'UTC');
+  assert.equal(run('server reset').error,'owner');
+  assert.match(run().embed.description,/サーバーに連動中 · UTC/);
+  assert.equal(run('UTC').followsServer,false);
+  run('server Europe/London',user);
+  assert.equal(run().zone,'UTC');
+  assert.equal(run('','46').zone,'Europe/London');
+  assert.equal(run('reset').zone,'Europe/London');
+  assert.equal(run('','45','5').zone,'Asia/Tokyo');
+  run('server reset',user);
+  assert.equal(run().zone,'Asia/Tokyo');
+});
 test('city clocks show seasonal offsets and fractional hours',()=>{
   const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en');
   const summer=Date.UTC(2026,6,1,12);

@@ -8,6 +8,8 @@ Flusta saves your English preference with your user and server IDs until you swi
 
 ## Time zones
 
+Only the server owner can change or reset the server time zone. Your personal time zone follows each server by default. Choosing a city overrides that setting for this server only. Use `fs!stats tz reset` to follow the server again.
+
 On PostgreSQL, `fs!stats tz` lists regions from west to east. Pick a number, then react with the symbol beside a city to save. Choose 3️⃣ → 🔴 for London or 9️⃣ on the region list for UTC. ⏮️ returns to the region list. Local times and UTC offsets reflect daylight saving time. Only the requester can use the menu, for five minutes. If your city is missing or reactions are unavailable, enter the zone directly as shown below.
 
 PostgreSQL installations support UTC and IANA zone names. Flusta stores preferences by server and user ID independently of language and privacy settings.

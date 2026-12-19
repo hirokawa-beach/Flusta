@@ -83,7 +83,8 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
       else stats.setZone(guild,key,zone);
     }
     const result={view:'timezone',error,server,zone:stats.zone?.(guild,key)??'Asia/Tokyo',
-      guildZone:stats.zone?.(guild)??'Asia/Tokyo'};
+      guildZone:stats.zone?.(guild)??'Asia/Tokyo',
+      followsServer:!server && !!stats.setZone && !stats.setting?.(guild,requester)?.zone};
     if(!input && stats.setZone && (!server || meta.owner===requester)){
       result.picker=zonePicker(result,lang,async zone=>{
         if(server && meta.owner!==requester)return false;
