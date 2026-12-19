@@ -1,4 +1,4 @@
-import { canonicalZone, localDay, timestamp, zoneLabel } from './zones.js';
+import { canonicalZone, localDay, timestamp, zoneLabel, zonePicker } from './zones.js';
 import { dateOf, RETENTION_DAYS } from './stats.js';
 import pkg from '../package.json' with { type: 'json' };
 
@@ -82,8 +82,19 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
       else if(args.length!==(server?3:2)||(!zone && input!=='reset'))error='invalidZone';
       else stats.setZone(guild,key,zone);
     }
-    return {view:'timezone',error,server,zone:stats.zone?.(guild,key)??'Asia/Tokyo',
+    const result={view:'timezone',error,server,zone:stats.zone?.(guild,key)??'Asia/Tokyo',
       guildZone:stats.zone?.(guild)??'Asia/Tokyo'};
+    if(!input && stats.setZone && (!server || meta.owner===requester)){
+      result.picker=zonePicker(result,lang,async zone=>{
+        if(server && meta.owner!==requester)return false;
+        if(!zone)throw Error('Unknown time zone');
+        stats.setZone(guild,key,zone);
+        await stats.drain();
+        return true;
+      });
+      result.embed=result.picker.page(0,now);
+    }
+    return result;
   }
   if(args[0]==='lang')return {view:'language',invalid:args.length>2 || (args.length===2 && !['ja','en'].includes(args[1]))};
   if(['about','info'].includes(args[0]) && (args.length===1 ||
@@ -174,10 +185,15 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
     stats.voice(guild, user_id, excluded.has(channel_id) || state.member?.user?.bot ? null : channel_id, now,state.self_stream,snapshot);
   }
   return (event, d, now = Date.now()) => {
-    if (event === 'READY') { self = d.user.id; guilds.clear(); }
+    if (event === 'READY') {
+      self = d.user.id;
+      for(const meta of guilds.values())meta.owner=undefined;
+      guilds.clear();
+    }
     if (['GUILD_CREATE','GUILD_SYNC','GUILD_DELETE'].includes(event)) {
       stats.flush(now, d.id, true);
       stats.visibilityVersion.set(d.id,(stats.visibilityVersion.get(d.id)||0)+1);
+      if(guilds.has(d.id))guilds.get(d.id).owner=undefined;
       guilds.delete(d.id);
       if (event !== 'GUILD_DELETE' && !d.unavailable) {
         const meta = { owner:d.properties?.owner_id ?? d.owner_id, name:d.properties?.name ?? d.name, icon:d.properties?.icon ?? d.icon,

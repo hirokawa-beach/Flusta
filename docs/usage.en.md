@@ -8,14 +8,16 @@ Flusta saves your English preference with your user and server IDs until you swi
 
 ## Time zones
 
+On PostgreSQL, `fs!stats tz` lists cities with their local time when the page opens. Use ◀️ ▶️ to browse and react with a number to save. For London, choose 2️⃣ on the first page. Only the requester can use the menu, for five minutes. If your city is missing or reactions are unavailable, enter the zone directly as shown below.
+
 PostgreSQL installations support UTC and IANA zone names. Flusta stores preferences by server and user ID independently of language and privacy settings.
 
 | Command | Effect |
 | --- | --- |
-| `fs!stats tz` | Show your personal and server time zones |
+| `fs!stats tz` | Check both time zones and pick a city for personal reports on PostgreSQL |
 | `fs!stats tz America/New_York` | Change the time zone for member reports you request |
 | `fs!stats tz reset` | Follow the server time zone |
-| `fs!stats tz server` | Show the server time zone |
+| `fs!stats tz server` | Check the server time zone. Owners can pick a city on PostgreSQL |
 | `fs!stats tz server Europe/London` | Set the zone for server reports, leaderboards and heatmaps (owner only) |
 | `fs!stats tz server reset` | Restore the operator’s default (owner only) |
 

@@ -10,11 +10,42 @@ import {migrate} from '../src/migrate.js';
 import {localDay} from '../src/zones.js';
 import {command,createHandler} from '../src/commands.js';
 import {ImageCache,Renderer,GuildJobs} from '../src/jobs.js';
-import {prepareCard} from '../src/gateway.js';
+import {prepareCard,aboutMenu} from '../src/gateway.js';
 
 const guild='1583086167631335425',user='1583086167631335426',channel='1583086167631335427';
 const meta={name:'demo',owner:user,channels:new Map([[channel,'general']])};
 const msg={guild_id:guild,author:{id:user},channel_id:channel};
+test('city menu restricts selection to the requester and rechecks server ownership',async()=>{
+  const writes=[],edits=[];
+  const stats={language:()=> 'ja',setZone:(...args)=>writes.push(args),drain:async()=>{}};
+  const menu=aboutMenu('test',async(url,opts)=>{
+    if(opts.body)edits.push(JSON.parse(opts.body).embeds[0].description);
+    return new Response(null,{status:204});
+  });
+  const info={owner:user};
+  const open=async(content,id)=>{
+    const reply=command(stats,{...msg,content},Date.UTC(2026,6,1,12),info);
+    assert.match(reply.embed.description,/13:00.*ロンドン/);
+    await menu.openZone('https://example.org',channel,id,user,reply.picker);
+  };
+  const react=(id,name,who=user)=>menu.react('MESSAGE_REACTION_ADD',{
+    message_id:id,user_id:who,channel_id:channel,emoji:{name}
+  });
+  await open('fs!stats tz','1');
+  await react('1','2️⃣','other');
+  assert.equal(writes.length,0);
+  await react('1','▶️');
+  assert.match(edits.at(-1),/ソウル/);
+  await react('1','◀');
+  await react('1','2️⃣');
+  await react('1','1️⃣');
+  assert.deepEqual(writes,[[guild,user,'Europe/London']]);
+  await open('fs!stats tz server','2');
+  info.owner='other';
+  await react('2','1️⃣');
+  assert.match(edits.at(-1),/所有者/);
+  assert.equal(writes.length,1);
+});
 test('PostgreSQL migration, calendar reports and privacy',async t=>{
   const db=new PGlite();
   const pool={query:(...args)=>db.query(...args),connect:async()=>({...pool,release(){}})};

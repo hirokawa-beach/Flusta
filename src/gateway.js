@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { loadImage } from '@napi-rs/canvas';
 import { render } from './cards.js';
 import { about } from './commands.js';
+import { zoneButtons } from './zones.js';
 
 export async function discover(origin) {
   const url = new URL('/.well-known/fluxer', origin);
@@ -117,19 +118,43 @@ export async function send(api, token, channel, messageId, payload, request = fe
 export function aboutMenu(token, request=fetch,runtime={}) {
   const sessions=new Map();
   const buttons=new Map([['📖','usage'],['🔒','privacy']]);
-  async function update(url,embed) {
+  async function update(url,embed,retries=2) {
     const response=await request(url,{
       method:embed?'PATCH':'PUT',redirect:'error',signal:AbortSignal.timeout(6000),
       headers:{Authorization:'Bot '+token,...(embed?{'Content-Type':'application/json'}:{})},
       body:embed?JSON.stringify({embeds:[embed]}):undefined
     });
+    if(response.status===429 && retries){
+      const limit=await response.json();
+      await sleep(Math.ceil(1000*(Number(limit.retry_after)||1)));
+      return update(url,embed,retries-1);
+    }
     await response.body?.cancel();
-    if(!response.ok) throw Error('紹介メニュー HTTP '+response.status);
+    if(!response.ok) throw Error('メニュー HTTP '+response.status);
   }
   function prune(){
     for(const [id,s] of sessions) if(s.until<=Date.now()) sessions.delete(id);
   }
   return {
+    async openZone(api,channel,id,user,picker){
+      prune();
+      if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
+      const url=`${api}/channels/${channel}/messages/${id}`;
+      sessions.set(id,{channel,user,url,picker,index:0,until:Date.now()+300000});
+      try{
+        for(const emoji of zoneButtons){
+          if(!sessions.has(id))return;
+          await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
+        }
+      }catch(error){
+        const session=sessions.get(id);
+        if(session && !session.busy){
+          sessions.delete(id);
+          await update(url,{...picker.page(session.index),footer:{text:picker.example}});
+        }
+        throw error;
+      }
+    },
     async open(api,channel,id,user,page,lang='ja',zone){
       if(!id)return;
       prune();
@@ -150,6 +175,19 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       prune();
       const s=sessions.get(d.message_id);
       if(!s || s.channel!==d.channel_id || s.user!==d.user_id || d.emoji?.id)return;
+      if(s.picker){
+        const button=zoneButtons.findIndex(e=>e.replaceAll('️','')===d.emoji?.name?.replaceAll('️',''));
+        if(button<0 || s.busy || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
+        if(button<5 && event!=='MESSAGE_REACTION_ADD')return;
+        s.busy=true;
+        try{
+          const next=await s.picker.select(s.index,button);
+          if(next.embed)sessions.delete(d.message_id);
+          await update(s.url,next.embed??s.picker.page(next.index));
+          s.index=next.index;
+        }finally{s.busy=false;}
+        return;
+      }
       const page=buttons.get(d.emoji?.name);
       if(!page || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
       s.next=(s.next??s.page)===page?'home':page;

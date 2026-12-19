@@ -99,6 +99,8 @@ async function main() {
                 if(key)images.set(key,payload);
               }
               const id=await send(endpoints.api,token,data.channel_id,data.id,payload,fetch,current);
+              if(id && reply.picker)menu.openZone(endpoints.api,data.channel_id,id,data.author.id,reply.picker)
+                .catch(error=>console.warn(error.message));
               if(id && reply.view==='about')await menu.open(endpoints.api,data.channel_id,id,data.author.id,reply.page,reply.lang,reply.zone);
             });
           }
