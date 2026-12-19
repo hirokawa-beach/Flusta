@@ -75,6 +75,6 @@ export function zonePicker({server,zone,guildZone,followsServer},lang,save){
     const id=index===0?'UTC':regions[index-1][button-10+2].split(' ')[0];
     const ok=await save(canonicalZone(id));
     return {embed:{title,color:0x00adef,description:ok?(en?'Saved · ':'設定しました · ')+id:
-      (en?'Only the server owner can change this setting.':'サーバー所有者のみ変更できます。')}};
+      (en?'Only the owner or members with Administrator or Manage Server can change this setting.':'変更できるのは所有者、または「管理者」「サーバー管理」のいずれかの権限を持つ人です。')}};
   }};
 }

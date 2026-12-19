@@ -92,7 +92,7 @@ const labels = {
   serverZone: ['サーバー統計','Server reports'],
   followsServer: ['サーバーの時間帯に連動中','Following the server time zone'],
   zoneHint: ['例　fs!stats tz Asia/Tokyo　・　fs!stats tz reset','Try fs!stats tz Europe/London or fs!stats tz reset'],
-  owner: ['サーバーの時間帯を変更できるのは所有者だけです','Only the server owner can change the server time zone'],
+  owner: ['変更には所有者、管理者、または「サーバー管理」権限が必要です','Requires server ownership, Administrator or Manage Server'],
   sqlite: ['時間帯の変更には PostgreSQL への移行が必要です','Changing time zones requires PostgreSQL'],
   legacy: ['移行前の記録は日本時間（JST）の日付・時間帯で集計しています。','Records from before migration retain their original dates and hours in JST.'],
   language: ['表示言語', 'Language'],

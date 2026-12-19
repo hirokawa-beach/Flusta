@@ -71,6 +71,8 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
   const guild=message.guild_id;
   const requester=message.author.id;
   if(args[0]==='tz'){
+    const canManage=()=>meta.owner===requester || !!(meta.zoneManagerRoles?.has(guild) ||
+      meta.users?.get(requester)?.roles?.some(role=>meta.zoneManagerRoles?.has(role)));
     const server=args[1]==='server';
     const input=args[server?2:1];
     const key=server?'0':requester;
@@ -78,16 +80,16 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
     if(input){
       const zone=canonicalZone(input);
       if(!stats.setZone)error='sqlite';
-      else if(server && meta.owner!==requester)error='owner';
+      else if(server && !canManage())error='owner';
       else if(args.length!==(server?3:2)||(!zone && input!=='reset'))error='invalidZone';
       else stats.setZone(guild,key,zone);
     }
     const result={view:'timezone',error,server,zone:stats.zone?.(guild,key)??'Asia/Tokyo',
       guildZone:stats.zone?.(guild)??'Asia/Tokyo',
       followsServer:!server && !!stats.setZone && !stats.setting?.(guild,requester)?.zone};
-    if(!input && stats.setZone && (!server || meta.owner===requester)){
+    if(!input && stats.setZone && (!server || canManage())){
       result.picker=zonePicker(result,lang,async zone=>{
-        if(server && meta.owner!==requester)return false;
+        if(server && !canManage())return false;
         if(!zone)throw Error('Unknown time zone');
         stats.setZone(guild,key,zone);
         await stats.drain();
@@ -172,11 +174,27 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
 export function createHandler(stats, { reports = new Set(), excluded = new Set(), runtime } = {}) {
   let self;
   const guilds = new Map();
+  const zonePermissions=(1n<<3n) | (1n<<5n); // ADMINISTRATOR or MANAGE_GUILD
+  function updateRole(meta,role){
+    if(!role?.id)return;
+    if(/^\d+$/.test(role.permissions) && (BigInt(role.permissions)&zonePermissions))meta.zoneManagerRoles.add(role.id);
+    else meta.zoneManagerRoles.delete(role.id);
+  }
+  function invalidate(meta){
+    if(!meta)return;
+    meta.owner=undefined;
+    meta.zoneManagerRoles.clear();
+  }
   function remember(meta, user, member) {
-    if (!user?.id || !user.username) return;
+    if (!user?.id) return;
     const previous = meta.users.get(user.id);
+    const roles=Array.isArray(member?.roles)?member.roles:previous?.roles;
+    if(!user.username){
+      if(previous)previous.roles=roles;
+      return;
+    }
     meta.users.set(user.id, { name:member?.nick || user.global_name || user.username,
-      username:user.username, avatar:user.avatar, joined:member?.joined_at ?? previous?.joined });
+      username:user.username, roles, avatar:user.avatar, joined:member?.joined_at ?? previous?.joined });
     if (meta.users.size > 5000) meta.users.delete(meta.users.keys().next().value);
   }
   const cooldown = new Map();
@@ -188,17 +206,18 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
   return (event, d, now = Date.now()) => {
     if (event === 'READY') {
       self = d.user.id;
-      for(const meta of guilds.values())meta.owner=undefined;
+      for(const meta of guilds.values())invalidate(meta);
       guilds.clear();
     }
     if (['GUILD_CREATE','GUILD_SYNC','GUILD_DELETE'].includes(event)) {
       stats.flush(now, d.id, true);
       stats.visibilityVersion.set(d.id,(stats.visibilityVersion.get(d.id)||0)+1);
-      if(guilds.has(d.id))guilds.get(d.id).owner=undefined;
+      invalidate(guilds.get(d.id));
       guilds.delete(d.id);
       if (event !== 'GUILD_DELETE' && !d.unavailable) {
         const meta = { owner:d.properties?.owner_id ?? d.owner_id, name:d.properties?.name ?? d.name, icon:d.properties?.icon ?? d.icon,
-          memberCount:d.member_count, channels:new Map((d.channels ?? []).map(c => [c.id,c.name])), users:new Map() };
+          memberCount:d.member_count, channels:new Map((d.channels ?? []).map(c => [c.id,c.name])), users:new Map(),zoneManagerRoles:new Set() };
+        for(const role of d.roles??[])updateRole(meta,role);
         guilds.set(d.id,meta);
         for (const m of d.members ?? []) remember(meta,m.user,m);
         for (const state of d.voice_states ?? []) voice(d.id, state, now,true);
@@ -210,6 +229,10 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
     if (!guild) return;
     const meta = guilds.get(guild);
     if (meta) {
+      if(event==='GUILD_ROLE_CREATE'||event==='GUILD_ROLE_UPDATE')updateRole(meta,d.role);
+      if(event==='GUILD_ROLE_UPDATE_BULK')for(const role of d.roles??[])updateRole(meta,role);
+      if(event==='GUILD_ROLE_DELETE')meta.zoneManagerRoles.delete(d.role_id);
+      if(event==='GUILD_MEMBER_REMOVE')meta.users.delete(d.user?.id);
       if(event==='GUILD_UPDATE'){
         meta.owner=d.properties?.owner_id ?? d.owner_id ?? meta.owner;
         meta.name=d.properties?.name ?? d.name ?? meta.name;

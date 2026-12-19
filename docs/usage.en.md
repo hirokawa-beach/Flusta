@@ -8,7 +8,7 @@ Flusta saves your English preference with your user and server IDs until you swi
 
 ## Time zones
 
-Only the server owner can change or reset the server time zone. Your personal time zone follows each server by default. Choosing a city overrides that setting for this server only. Use `fs!stats tz reset` to follow the server again.
+The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Server (`MANAGE_GUILD`) can change or reset the server time zone. Your personal time zone follows each server by default. Choosing a city overrides that setting for this server only. Use `fs!stats tz reset` to follow the server again.
 
 On PostgreSQL, `fs!stats tz` lists regions from west to east. Pick a number, then react with the symbol beside a city to save. Choose 3️⃣ → 🔴 for London or 9️⃣ on the region list for UTC. ⏮️ returns to the region list. Local times and UTC offsets reflect daylight saving time. Only the requester can use the menu, for five minutes. If your city is missing or reactions are unavailable, enter the zone directly as shown below.
 
@@ -19,9 +19,9 @@ PostgreSQL installations support UTC and IANA zone names. Flusta stores preferen
 | `fs!stats tz` | Check both time zones and pick a city for personal reports on PostgreSQL |
 | `fs!stats tz America/New_York` | Change the time zone for member reports you request |
 | `fs!stats tz reset` | Follow the server time zone |
-| `fs!stats tz server` | Check the server time zone. Owners can pick a city on PostgreSQL |
-| `fs!stats tz server Europe/London` | Set the zone for server reports, leaderboards and heatmaps (owner only) |
-| `fs!stats tz server reset` | Restore the operator’s default (owner only) |
+| `fs!stats tz server` | Check the server time zone. Authorized members can pick a city on PostgreSQL |
+| `fs!stats tz server Europe/London` | Set the zone for server reports, leaderboards and heatmaps (requires permission) |
+| `fs!stats tz server reset` | Restore the operator’s default (requires permission) |
 
 Member reports use the viewer’s date boundaries for all metrics, including rank. A server leaderboard can therefore cover a different period. When clocks fall back, the heatmap combines both occurrences of the repeated hour.
 

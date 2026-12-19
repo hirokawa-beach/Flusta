@@ -15,7 +15,37 @@ import {prepareCard,aboutMenu} from '../src/gateway.js';
 const guild='1583086167631335425',user='1583086167631335426',channel='1583086167631335427';
 const meta={name:'demo',owner:user,channels:new Map([[channel,'general']])};
 const msg={guild_id:guild,author:{id:user},channel_id:channel};
-test('only owners change server zones and personal defaults follow each server until overridden',()=>{
+test('server time zone changes require ownership, Administrator or Manage Server at save time',async()=>{
+  const stats=new PostgresStats({});
+  stats.flush=()=>{};
+  stats.drain=async()=>{};
+  const handle=createHandler(stats);
+  let now=Date.now();
+  const send=(suffix='',roles=['42'])=>handle('MESSAGE_CREATE',{...msg,author:{id:user,username:'member'},
+    member:{roles},content:'fs!stats tz server '+suffix},now+=3000);
+  handle('GUILD_CREATE',{id:guild,owner_id:'1',roles:[{id:'42',permissions:'32'}]});
+  assert.equal(send('UTC').zone,'UTC');
+  assert.equal(send('reset').zone,'Asia/Tokyo');
+  const picker=send().picker;
+  handle('GUILD_MEMBER_UPDATE',{guild_id:guild,user:{id:user},roles:[]});
+  await picker.select(0,8);
+  assert.equal(stats.zone(guild),'Asia/Tokyo');
+  assert.equal(send('UTC',[]).error,'owner');
+  await send().picker.select(0,8);
+  assert.equal(stats.zone(guild),'UTC');
+  handle('GUILD_ROLE_UPDATE',{guild_id:guild,role:{id:'42',permissions:'8'}});
+  assert.equal(send('reset').zone,'Asia/Tokyo');
+  const admin=send().picker;
+  handle('GUILD_ROLE_UPDATE_BULK',{guild_id:guild,roles:[{id:'42',permissions:'16'}]});
+  await admin.select(0,8);
+  assert.equal(stats.zone(guild),'Asia/Tokyo');
+  assert.equal(send('UTC').error,'owner');
+  handle('GUILD_ROLE_CREATE',{guild_id:guild,role:{id:'42',permissions:String((1n<<55n)|32n)}});
+  assert.equal(send('UTC').zone,'UTC');
+  handle('GUILD_ROLE_DELETE',{guild_id:guild,role_id:'42'});
+  assert.equal(send('reset').error,'owner');
+});
+test('personal defaults follow each server until overridden',()=>{
   const stats=new PostgresStats({});
   const run=(args='',id='45',g=guild)=>command(stats,{...msg,guild_id:g,author:{id},content:'fs!stats tz '+args},Date.now(),meta);
   assert.equal(run().zone,'Asia/Tokyo');
