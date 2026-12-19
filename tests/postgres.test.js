@@ -22,7 +22,7 @@ test('server time zone changes require ownership, Administrator or Manage Server
   const handle=createHandler(stats);
   let now=Date.now();
   const send=(suffix='',roles=['42'])=>handle('MESSAGE_CREATE',{...msg,author:{id:user,username:'member'},
-    member:{roles},content:'fs!stats tz '+(suffix==='reset'?'reset':'set '+suffix)},now+=3000);
+    member:{roles},content:'fs!tz '+(suffix==='reset'?'reset':'set '+suffix)},now+=3000);
   handle('GUILD_CREATE',{id:guild,owner_id:'1',roles:[{id:'42',permissions:'32'}]});
   assert.equal(send('UTC').zone,'UTC');
   assert.equal(send('reset').zone,'Asia/Tokyo');
@@ -47,7 +47,7 @@ test('server time zone changes require ownership, Administrator or Manage Server
 });
 test('one server zone for every viewer, independent of language and other servers',()=>{
   const stats=new PostgresStats({});
-  const run=(args='',id='45',g=guild)=>command(stats,{...msg,guild_id:g,author:{id},content:'fs!stats tz '+args},Date.now(),meta);
+  const run=(args='',id='45',g=guild)=>command(stats,{...msg,guild_id:g,author:{id},content:'fs!tz '+args},Date.now(),meta);
   assert.equal(run().zone,'Asia/Tokyo');
   assert.equal(run('',user).picker,undefined);
   assert.equal(run('set').error,'owner');
@@ -117,7 +117,7 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   const react=(id,name,who=user,event='MESSAGE_REACTION_ADD')=>menu.react(event,{
     message_id:id,user_id:who,channel_id:channel,emoji:{name}
   });
-  await open('fs!stats tz set','1');
+  await open('fs!tz set','1');
   assert.equal(shown.size,9);
   await react('1','2️⃣','other');
   assert.equal(writes.length,0);
@@ -141,7 +141,7 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   await react('1','🔷');
   assert.equal(shown.size,0);
   assert.deepEqual(writes,[[guild,'Europe/London']]);
-  await open('fs!stats tz set','2');
+  await open('fs!tz set','2');
   info.owner='other';
   await react('2','9️⃣');
   assert.match(edits.at(-1),/所有者/);
@@ -268,7 +268,7 @@ test('PNG worker decodes cached pictures and handles time zone replies',async t=
   const stats=new Stats();
   t.after(async()=>{await renderer.close();stats.db.close();});
   const handle=createHandler(stats);
-  const report=handle('MESSAGE_CREATE',{...msg,content:'fs!stats me',author:{id:user,username:'M',avatar:'test'}});
+  const report=handle('MESSAGE_CREATE',{...msg,content:'fs!me',author:{id:user,username:'M',avatar:'test'}});
   report.joined='2025-01-01T00:00:00Z';
   report.zone='America/Argentina/Buenos_Aires';
   report.legacy=true;
@@ -279,7 +279,7 @@ test('PNG worker decodes cached pictures and handles time zone replies',async t=
     assert.equal(png.readUInt32BE(20),1128);
   }
   assert.equal(count,1);
-  const tz=command(stats,{...msg,content:'fs!stats tz set UTC'},Date.now());
+  const tz=command(stats,{...msg,content:'fs!tz set UTC'},Date.now());
   assert.equal(tz.error,'sqlite');
   assert.equal((await renderer.render(tz,null,new Map())).readUInt32BE(16),1500);
 });

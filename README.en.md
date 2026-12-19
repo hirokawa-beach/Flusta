@@ -16,11 +16,11 @@
 
 Send `fs!stats` to see the last 14 days of messages, voice activity and rankings in one image. You can invite Flusta without downloading anything or creating a bot token.
 
-**Send `fs!stats lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!stats lang ja` to return to Japanese, the default. Everyone uses the same server time zone.
+**Send `fs!lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!lang ja` to return to Japanese, the default. Everyone uses the same server time zone.
 
 ![Server report showing daily messages, voice hours, channel shares and member rankings](docs/images/en/server.png)
 
-| Member report · `fs!stats me` | Activity by weekday and hour · `fs!stats heatmap` |
+| Member report · `fs!me` | Activity by weekday and hour · `fs!heatmap` |
 | --- | --- |
 | ![A member’s active days, rankings and trends](docs/images/en/member.png) | ![Message and voice activity heatmaps](docs/images/en/heatmap.png) |
 
@@ -35,7 +35,7 @@ You need the **Manage Community** permission. See [Fluxer’s guide to adding bo
 
 1. Open [Invite Flusta](https://fluxer.com/oauth2/authorize?client_id=1583086167631335425&scope=bot&permissions=52288) and choose your server.
 2. Review the permissions to view channels, send messages, attach files, embed links and add reactions. Flusta does not need Administrator.
-3. Send `fs!stats lang en` in a channel where Flusta can reply, then try `fs!stats about`.
+3. Send `fs!lang en` in a channel where Flusta can reply, then try `fs!about`.
 
 Flusta starts counting events after it joins. An empty first report is normal. Let members know [what Flusta records and how to opt out](#data-and-privacy).
 
@@ -44,13 +44,13 @@ Flusta starts counting events after it joins. An empty first report is normal. L
 | Command | Report |
 | --- | --- |
 | `fs!stats` | Server overview |
-| `fs!stats me 30` | Your activity over the last 30 days |
-| `fs!stats top` / `fs!stats voice` | Members ranked by messages or time in voice channels |
-| `fs!stats channels` | Messages by channel |
-| `fs!stats heatmap` | Busiest days and hours |
-| `fs!stats about` | Bot information, help and privacy policy |
+| `fs!me 30` | Your activity over the last 30 days |
+| `fs!top` / `fs!voice` | Members ranked by messages or time in voice channels |
+| `fs!channels` | Messages by channel |
+| `fs!heatmap` | Busiest days and hours |
+| `fs!about` | Bot information, help and privacy policy |
 
-Choose 1–90 calendar days including today in the server time zone. Check it with `fs!stats tz`. The owner or members with Administrator or Manage Server can change it with `fs!stats tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
+Choose 1–90 calendar days including today in the server time zone. Check it with `fs!tz`. The owner or members with Administrator or Manage Server can change it with `fs!tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
 
 ## Data and privacy
 
@@ -58,11 +58,11 @@ Flusta stores server, user and channel IDs with activity totals (15-minute inter
 
 | Command | Count future activity | Show personal reports and rankings |
 | --- | --- | --- |
-| `fs!stats optout` | No | No |
-| `fs!stats hidden` | Yes | No |
-| `fs!stats optin` | Yes | Yes |
+| `fs!optout` | No | No |
+| `fs!hidden` | Yes | No |
+| `fs!optin` | Yes | Yes |
 
-Check your settings with `fs!stats privacy`. Earlier activity stays in server totals until it expires. Hiding your stats leaves previously posted report images in the channel.
+Check your settings with `fs!privacy`. Earlier activity stays in server totals until it expires. Hiding your stats leaves previously posted report images in the channel.
 
 ## For developers
 

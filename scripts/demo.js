@@ -54,9 +54,10 @@ users.slice(0,-1).forEach((user,i)=>{
   drawIcon(ctx,['chart','calls','pulse','mic','ring','message','bars','hash'][i],12,12,40,'#fff');
   avatars.set(user.id,canvas);
 });
-if(en)handle('MESSAGE_CREATE',{...message,content:'fs!stats lang en'},now);
+if(en)handle('MESSAGE_CREATE',{...message,content:'fs!lang en'},now);
 for (const [i, target] of ['server','top','daily','me','me daily','help','heatmap','voice','channels','privacy','lang'].entries()) {
-  const card=handle('MESSAGE_CREATE',{...message,content:'fs!stats '+target}, now+i*3000);
+  const name=target==='server'?'stats':target==='me daily'?'daily me':target;
+  const card=handle('MESSAGE_CREATE',{...message,content:'fs!'+name}, now+i*3000);
   const filename='demo-'+target.replace(' ','-')+'.png';
   writeFileSync(new URL(filename,output),render(card,undefined,avatars));
   console.log((en?'dist/demo/en/':'dist/demo/')+filename);

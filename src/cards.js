@@ -189,12 +189,12 @@ export function render(card, avatar, avatars=new Map()) {
   }else if(view==='help'){
     label(ui.dmNote,974,34,15,dim,false,'right',620);
     const groups=[
-      ['server',ui.stats,sea,[['',ui.overview],[' me',ui.myActivity],[ui.mention,ui.theirActivity]]],
-      ['chart',ui.charts,blue,[[' daily',ui.serverDaily],[' me daily',ui.myDaily],[' heatmap',ui.byHour]]],
-      ['bars',ui.rankings,sea,[[' top',ui.posts],[' voice',ui.voiceTime],[' channels',ui.channelRank]]],
-      ['list',ui.tools,blue,[[' lang',ui.language],[ui.en?' lang ja':' lang en',ui.switchLang],[' about',ui.botInfo],[' about privacy',ui.policy]]],
-      ['account',ui.privacy+'  ·  DM',sea,[[' privacy',ui.check],[' hidden',ui.hide],[' optout',ui.optout],[' optin',ui.optin]]],
-      ['date',ui.timezone,blue,[[' tz',ui.check],[' tz set',ui.guildMenu],[' tz reset',ui.resetGuild]]]
+      ['server',ui.stats,sea,[['stats',ui.overview],['me',ui.myActivity],['stats'+ui.mention,ui.theirActivity]]],
+      ['chart',ui.charts,blue,[['daily',ui.serverDaily],['daily me',ui.myDaily],['heatmap',ui.byHour]]],
+      ['bars',ui.rankings,sea,[['top',ui.posts],['voice',ui.voiceTime],['channels',ui.channelRank]]],
+      ['list',ui.tools,blue,[['lang',ui.language],[ui.en?'lang ja':'lang en',ui.switchLang],['about',ui.botInfo],['about privacy',ui.policy]]],
+      ['account',ui.privacy+'  ·  DM',sea,[['privacy',ui.check],['hidden',ui.hide],['optout',ui.optout],['optin',ui.optin]]],
+      ['date',ui.timezone,blue,[['tz',ui.check],['tz set',ui.guildMenu],['tz reset',ui.resetGuild]]]
     ];
     groups.forEach(([type,heading,tint,rows],i)=>{
       const x=24+i%2*483,y=70+Math.floor(i/2)*218;
@@ -205,7 +205,7 @@ export function render(card, avatar, avatars=new Map()) {
         const step=rows.length===4?36:48;
         const cy=y+53+(j+0.5)*step;
         box(x+18,cy-step/2,433,1,stroke);
-        label('fs!stats'+cmd,x+18,cy,17,tint,true,'left',224);
+        label('fs!'+cmd,x+18,cy,17,tint,true,'left',224);
         label(desc,x+250,cy,16,dim,false,'left',207);
       });
     });

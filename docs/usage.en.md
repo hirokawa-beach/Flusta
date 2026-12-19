@@ -2,13 +2,13 @@
 
 [Overview](../README.en.md) · [Setup and operations](setup.en.md) · [日本語](usage.md)
 
-Send **`fs!stats lang en`** for English replies. Use `fs!stats lang` to check your current language or `fs!stats lang ja` to return to Japanese. For `@member`, select a real member from Fluxer’s mention list.
+Send **`fs!lang en`** for English replies. Use `fs!lang` to check your current language or `fs!lang ja` to return to Japanese. For `@member`, select a real member from Fluxer’s mention list.
 
 Flusta saves your English preference with your user and server IDs until you switch back. The setting only affects replies to your commands in that server, including reports about other members. Names and the reporting time zone stay the same. Existing messages keep their original language.
 
 ## Private replies
 
-Flusta sends the results of `fs!stats privacy`, `hidden`, `optout` and `optin` to your DMs. **Your original command stays visible in the channel.** If delivery fails, your settings stay private and any changes already made remain in effect. Server time zone settings and report images still appear in the channel.
+Flusta sends the results of `fs!privacy`, `fs!hidden`, `fs!optout` and `fs!optin` to your DMs. **Your original command stays visible in the channel.** If delivery fails, your settings stay private and any changes already made remain in effect. Server time zone settings and report images still appear in the channel.
 
 ## Time zones
 
@@ -16,10 +16,10 @@ The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Serv
 
 | Command | Effect |
 | --- | --- |
-| `fs!stats tz` | Check the server time zone (everyone) |
-| `fs!stats tz set` | Choose a region and city (requires permission) |
-| `fs!stats tz set Europe/London` | Set an IANA time zone or UTC directly (requires permission) |
-| `fs!stats tz reset` | Restore the operator’s default (requires permission) |
+| `fs!tz` | Check the server time zone (everyone) |
+| `fs!tz set` | Choose a region and city (requires permission) |
+| `fs!tz set Europe/London` | Set an IANA time zone or UTC directly (requires permission) |
+| `fs!tz reset` | Restore the operator’s default (requires permission) |
 
 The menu appears in the channel. Only the person who opened it can use it, and it expires after five minutes. Select a region number, then a city symbol to save your choice.
 
@@ -29,26 +29,26 @@ Flusta uses Japan Standard Time (JST) for records collected in v1.0.2 and earlie
 
 ## Commands
 
-Start with `fs!stats` or select Flusta from the mention list and type `!stats` after the mention. For example, `@Flusta !stats me 30` and `fs!stats me 30` give the same report. Flusta ignores `!stats` on its own and suppresses mention notifications in replies.
+Type `fs!` followed by a command name. Try `fs!help` for the list or `fs!me 30` for your last 30 days. You can also mention the bot with `@Flusta !help`. Older commands such as `fs!stats help` still work. Bare commands like `!help` and `!stats` do not trigger replies. Replies suppress mention notifications.
 
 | Command | What you get |
 | --- | --- |
 | `fs!stats` | Active members, messages, voice time, joins, departures and the top five members for messages and voice time |
 | `fs!stats 1` | Today’s server report |
-| `fs!stats me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
-| `fs!stats me 30` | Your activity over 30 days |
+| `fs!me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
+| `fs!me 30` | Your activity over 30 days |
 | `fs!stats @member` | A member’s report, if public |
-| `fs!stats daily 14` | Daily server activity over 14 days |
-| `fs!stats me daily` | A larger daily chart of your activity |
-| `fs!stats @member daily 30` | A member’s daily chart over 30 days |
-| `fs!stats top` | Top 10 members by message count |
-| `fs!stats voice 30` | Top 10 members by voice time over 30 days |
-| `fs!stats channels` | Top 10 channels by message count |
-| `fs!stats heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
-| `fs!stats help` | Command list |
-| `fs!stats about` or `fs!stats info` | Bot information and uptime |
-| `fs!stats about usage` | Usage guide |
-| `fs!stats about privacy` | Privacy policy. The older `fs!stats about data` alias also works. |
+| `fs!daily 14` | Daily server activity over 14 days |
+| `fs!daily me` | A larger daily chart of your activity |
+| `fs!daily @member 30` | A member’s daily chart over 30 days |
+| `fs!top` | Top 10 members by message count |
+| `fs!voice 30` | Top 10 members by voice time over 30 days |
+| `fs!channels` | Top 10 channels by message count |
+| `fs!heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
+| `fs!help` | Command list |
+| `fs!about` or `fs!info` | Bot information and uptime |
+| `fs!about usage` | Usage guide |
+| `fs!about privacy` | Privacy policy. The older `fs!about data` alias also works. |
 
 Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in the server time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
 
@@ -85,10 +85,10 @@ Your activity counts toward reports and your personal statistics are public by d
 
 | Command | Effect |
 | --- | --- |
-| `fs!stats privacy` | Check your current settings |
-| `fs!stats optout` | Stop counting new activity and hide personal reports and rankings |
-| `fs!stats hidden` | Enable counting while keeping personal reports and rankings hidden |
-| `fs!stats optin` | Enable counting and make all retained personal statistics visible again |
+| `fs!privacy` | Check your current settings |
+| `fs!optout` | Stop counting new activity and hide personal reports and rankings |
+| `fs!hidden` | Enable counting while keeping personal reports and rankings hidden |
+| `fs!optin` | Enable counting and make all retained personal statistics visible again |
 
 When hidden, nobody can request your personal reports, including you. Opting out stops any active voice timer immediately. While opted out, your messages, voice time, screen sharing, joins and departures do not contribute to server totals or heatmaps. The current server member count still comes from Fluxer.
 
