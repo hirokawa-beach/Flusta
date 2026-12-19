@@ -56,7 +56,7 @@ users.slice(0,-1).forEach((user,i)=>{
 });
 if(en)handle('MESSAGE_CREATE',{...message,content:'fs!lang en'},now);
 for (const [i, target] of ['server','top','daily','me','me daily','help','heatmap','voice','channels','privacy','lang'].entries()) {
-  const name=target==='server'?'stats':target==='me daily'?'daily me':target;
+  const name=target==='server'?'stats':['help','privacy','lang'].includes(target)?target:'stats '+target;
   const card=handle('MESSAGE_CREATE',{...message,content:'fs!'+name}, now+i*3000);
   const filename='demo-'+target.replace(' ','-')+'.png';
   writeFileSync(new URL(filename,output),render(card,undefined,avatars));

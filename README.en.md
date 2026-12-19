@@ -20,7 +20,7 @@ Send `fs!stats` to see the last 14 days of messages, voice activity and rankings
 
 ![Server report showing daily messages, voice hours, channel shares and member rankings](docs/images/en/server.png)
 
-| Member report · `fs!me` | Activity by weekday and hour · `fs!heatmap` |
+| Member report · `fs!stats me` | Activity by weekday and hour · `fs!stats heatmap` |
 | --- | --- |
 | ![A member’s active days, rankings and trends](docs/images/en/member.png) | ![Message and voice activity heatmaps](docs/images/en/heatmap.png) |
 
@@ -44,10 +44,10 @@ Flusta starts counting events after it joins. An empty first report is normal. L
 | Command | Report |
 | --- | --- |
 | `fs!stats` | Server overview |
-| `fs!me 30` | Your activity over the last 30 days |
-| `fs!top` / `fs!voice` | Members ranked by messages or time in voice channels |
-| `fs!channels` | Messages by channel |
-| `fs!heatmap` | Busiest days and hours |
+| `fs!stats me 30` | Your activity over the last 30 days |
+| `fs!stats top` / `fs!stats voice` | Members ranked by messages or time in voice channels |
+| `fs!stats channels` | Messages by channel |
+| `fs!stats heatmap` | Busiest days and hours |
 | `fs!about` | Bot information, help and privacy policy |
 
 Choose 1–90 calendar days including today in the server time zone. Check it with `fs!tz`. The owner or members with Administrator or Manage Server can change it with `fs!tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).

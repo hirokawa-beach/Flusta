@@ -30,7 +30,7 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
   }else{
     if(page==='usage'){
       embed.title=en?'Help':'使い方';
-      embed.description=en?'`fs!stats` Server overview   •   `fs!me` Your activity\n`fs!help` Commands\n`fs!lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–90 days, e.g. `fs!me 30`.':'`fs!stats` サーバー全体　•　`fs!me` 自分の活動\n`fs!help` コマンド一覧\n`fs!lang en` Switch to English\n\n標準は過去14日間。1〜90日で指定できます。\n例　`fs!me 30`';
+      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!help` Commands\n`fs!lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–90 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!help` コマンド一覧\n`fs!lang en` Switch to English\n\n標準は過去14日間。1〜90日で指定できます。\n例　`fs!stats me 30`';
     }else{
       embed.title=en?'Privacy policy':'プライバシーポリシー';
       embed.fields=en?[
@@ -57,7 +57,7 @@ function creationDate(id, now, zone) {
   if (timestamp <= now) return dateOf(localDay(timestamp,zone));
 }
 
-const commands=new Set(['stats','me','daily','heatmap','top','voice','channels',
+const commands=new Set(['stats',
   'help','about','info','lang','tz','privacy','hidden','optout','optin']);
 
 function commandArgs(content){
@@ -127,9 +127,8 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
     return {view:'privacy',hidden:stats.hidden(guild,id),stopped:stats.stopped(guild,id)};
   }
   const days = /^\d+$/.test(args.at(-1)) ? Number(args.pop()) : 14;
-  const daily = args[0]==='daily' || args.at(-1)==='daily';
-  if(args[0]==='daily')args.shift();
-  else if(daily)args.pop();
+  const daily = args.at(-1)==='daily';
+  if(daily)args.pop();
   const target = args[0] ?? 'server';
   const uid = target === 'me' ? message.author.id : /^<@!?(\d+)>$/.exec(target)?.[1];
   const ranking = ['top','channels','voice'].includes(target);

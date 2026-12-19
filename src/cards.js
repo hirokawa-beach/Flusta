@@ -189,9 +189,9 @@ export function render(card, avatar, avatars=new Map()) {
   }else if(view==='help'){
     label(ui.dmNote,974,34,15,dim,false,'right',620);
     const groups=[
-      ['server',ui.stats,sea,[['stats',ui.overview],['me',ui.myActivity],['stats'+ui.mention,ui.theirActivity]]],
-      ['chart',ui.charts,blue,[['daily',ui.serverDaily],['daily me',ui.myDaily],['heatmap',ui.byHour]]],
-      ['bars',ui.rankings,sea,[['top',ui.posts],['voice',ui.voiceTime],['channels',ui.channelRank]]],
+      ['server',ui.stats,sea,[['stats',ui.overview],['stats me',ui.myActivity],['stats'+ui.mention,ui.theirActivity]]],
+      ['chart',ui.charts,blue,[['stats daily',ui.serverDaily],['stats me daily',ui.myDaily],['stats heatmap',ui.byHour]]],
+      ['bars',ui.rankings,sea,[['stats top',ui.posts],['stats voice',ui.voiceTime],['stats channels',ui.channelRank]]],
       ['list',ui.tools,blue,[['lang',ui.language],[ui.en?'lang ja':'lang en',ui.switchLang],['about',ui.botInfo],['about privacy',ui.policy]]],
       ['account',ui.privacy+'  ·  DM',sea,[['privacy',ui.check],['hidden',ui.hide],['optout',ui.optout],['optin',ui.optin]]],
       ['date',ui.timezone,blue,[['tz',ui.check],['tz set',ui.guildMenu],['tz reset',ui.resetGuild]]]

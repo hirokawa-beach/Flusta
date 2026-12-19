@@ -42,7 +42,7 @@ const labels = {
   hide: ['集計あり・非公開', 'Count and hide'],
   optin: ['集計あり・公開', 'Count and show'],
   daysHint: ['集計日数はコマンドの末尾に指定できます（1〜90日）', 'Add a period of 1–90 days after a report command'],
-  example: ['例　fs!daily me 30', 'Example   fs!daily me 30'],
+  example: ['例　fs!stats me daily 30', 'Example   fs!stats me daily 30'],
   rank: ['順位', 'Rank'],
   change: ['前期比', 'Change'],
   channel: ['チャンネル', 'Channel'],

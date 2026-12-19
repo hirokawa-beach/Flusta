@@ -20,7 +20,7 @@
 
 ![サーバー統計のサンプル。日別の投稿数と延べ通話時間、チャンネル別の投稿割合、投稿・通話ランキング](docs/images/server.png)
 
-| 個人統計 · `fs!me` | 曜日と時間帯 · `fs!heatmap` |
+| 個人統計 · `fs!stats me` | 曜日と時間帯 · `fs!stats heatmap` |
 | --- | --- |
 | ![個人の活動日数と順位](docs/images/member.png) | ![投稿と通話のヒートマップ](docs/images/heatmap.png) |
 
@@ -44,10 +44,10 @@
 | 入力 | 表示内容 |
 | --- | --- |
 | `fs!stats` | サーバー全体の統計 |
-| `fs!me 30` | 自分の直近30日間の活動 |
-| `fs!top` / `fs!voice` | 投稿数・通話時間のランキング |
-| `fs!channels` | チャンネル別の投稿数 |
-| `fs!heatmap` | 活動が多い曜日と時間帯 |
+| `fs!stats me 30` | 自分の直近30日間の活動 |
+| `fs!stats top` / `fs!stats voice` | 投稿数・通話時間のランキング |
+| `fs!stats channels` | チャンネル別の投稿数 |
+| `fs!stats heatmap` | 活動が多い曜日と時間帯 |
 | `fs!about` | Bot の情報、使い方、プライバシーポリシー |
 
 集計期間はサーバーの今日を含む1〜90日です。`fs!tz` で時間帯を確認できます。所有者・管理者・サーバー管理権限を持つ人が `fs!tz set` で変更できます。`@Flusta !stats` のように Bot をメンションしても呼び出せます。[全コマンドと集計方法](docs/usage.md)

@@ -29,22 +29,22 @@ Flusta uses Japan Standard Time (JST) for records collected in v1.0.2 and earlie
 
 ## Commands
 
-Type `fs!` followed by a command name. Try `fs!help` for the list or `fs!me 30` for your last 30 days. You can also mention the bot with `@Flusta !help`. Older commands such as `fs!stats help` still work. Bare commands like `!help` and `!stats` do not trigger replies. Replies suppress mention notifications.
+Type `fs!` followed by a command name. Try `fs!help` for the list or `fs!stats me 30` for your last 30 days. You can also mention the bot with `@Flusta !help`. Older commands such as `fs!stats help` still work. Bare commands like `!help` and `!stats` do not trigger replies. Replies suppress mention notifications.
 
 | Command | What you get |
 | --- | --- |
 | `fs!stats` | Active members, messages, voice time, joins, departures and the top five members for messages and voice time |
 | `fs!stats 1` | Today’s server report |
-| `fs!me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
-| `fs!me 30` | Your activity over 30 days |
+| `fs!stats me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
+| `fs!stats me 30` | Your activity over 30 days |
 | `fs!stats @member` | A member’s report, if public |
-| `fs!daily 14` | Daily server activity over 14 days |
-| `fs!daily me` | A larger daily chart of your activity |
-| `fs!daily @member 30` | A member’s daily chart over 30 days |
-| `fs!top` | Top 10 members by message count |
-| `fs!voice 30` | Top 10 members by voice time over 30 days |
-| `fs!channels` | Top 10 channels by message count |
-| `fs!heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
+| `fs!stats daily 14` | Daily server activity over 14 days |
+| `fs!stats me daily` | A larger daily chart of your activity |
+| `fs!stats @member daily 30` | A member’s daily chart over 30 days |
+| `fs!stats top` | Top 10 members by message count |
+| `fs!stats voice 30` | Top 10 members by voice time over 30 days |
+| `fs!stats channels` | Top 10 channels by message count |
+| `fs!stats heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
 | `fs!help` | Command list |
 | `fs!about` or `fs!info` | Bot information and uptime |
 | `fs!about usage` | Usage guide |
