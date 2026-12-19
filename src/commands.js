@@ -30,24 +30,24 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
   }else{
     if(page==='usage'){
       embed.title=en?'Help':'使い方';
-      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!stats help` Commands\n`fs!stats lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–90 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!stats help` コマンド一覧\n`fs!stats lang en` Switch to English\n\n標準は過去14日間。1〜90日で指定できます。\n例　`fs!stats me 30`';
+      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!help` Commands\n`fs!lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–365 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!help` コマンド一覧\n`fs!lang en` Switch to English\n\n標準は過去14日間。1〜365日で指定できます。\n例　`fs!stats me 30`';
     }else{
       embed.title=en?'Privacy policy':'プライバシーポリシー';
       embed.fields=en?[
         {name:'Data collection',value:`Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
         {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access. Hiding your stats leaves previously posted report images in the channel.'},
-        {name:'Your settings',value:'`fs!stats optout` Stop collection and hide your reports and rankings.\n`fs!stats hidden` Count activity but hide your reports and rankings.\n`fs!stats optin` Count activity and publish retained statistics.\n`fs!stats privacy` Check your settings.'},
+        {name:'Your settings',value:'`fs!optout` Stop collection and hide your reports and rankings.\n`fs!hidden` Count activity but hide your reports and rankings.\n`fs!optin` Count activity and publish retained statistics.\n`fs!privacy` Check your settings.'},
         {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. New activity does not count toward server totals.'}
       ]:[
         {name:'集計と保存',value:`サーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
         {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。非公開に変更しても、過去にチャンネルへ投稿された統計画像は残ります。'},
-        {name:'集計と公開の設定',value:'`fs!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!stats privacy` 現在の設定を確認します。'},
+        {name:'集計と公開の設定',value:'`fs!optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!privacy` 現在の設定を確認します。'},
         {name:'停止後の扱い',value:'公開設定・言語と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残ります。停止中の活動は全体集計にも加算しません。'}
       ];
     }
     embed.footer={text:en?'📖 Help   🔒 Privacy policy   •   Select the same reaction again to go back':'📖 使い方　🔒 プライバシーポリシー　•　同じ絵文字でもう一度押すと概要へ'};
   }
-  if(page==='usage')embed.description+='\n\n`fs!stats tz` '+(en?'Time zone':'タイムゾーン');
+  if(page==='usage')embed.description+='\n\n`fs!tz` '+(en?'Time zone':'タイムゾーン');
   return {view:'about',page,lang,zone,embed};
 }
 
@@ -57,8 +57,27 @@ function creationDate(id, now, zone) {
   if (timestamp <= now) return dateOf(localDay(timestamp,zone));
 }
 
-export function command(stats, message, now, meta = {},runtime) {
-  const args = message.content.trim().toLowerCase().split(/\s+/).slice(1);
+const commands=new Set(['stats',
+  'help','about','info','lang','tz','privacy','hidden','optout','optin']);
+
+function commandArgs(content){
+  const match=/^(?:fs)?!(\w+)(?=\s|$)/i.exec(content);
+  if(!match)return;
+  const name=match[1].toLowerCase();
+  if(!commands.has(name))return;
+  const rest=content.slice(match[0].length).trim().toLowerCase();
+  const args=rest?rest.split(/\s+/):[];
+  // Preserve the original fs!stats subcommands as aliases.
+  if(name!=='stats')args.unshift(name);
+  return args;
+}
+
+export function command(stats,message,now,meta={},runtime){
+  const args=commandArgs(message.content.trimStart());
+  if(args)return executeCommand(stats,message,now,meta,runtime,args);
+}
+
+function executeCommand(stats,message,now,meta,runtime,args){
   const guild = message.guild_id;
   const id=message.author.id;
   if(args[0]==='lang' && args.length===2)stats.setLanguage(guild,id,args[1]);
@@ -69,6 +88,25 @@ export function command(stats, message, now, meta = {},runtime) {
     reply.guildName=meta.name||guild;
   }
   return {...reply,lang};
+}
+
+// Group only the plotted series. Totals, ranks, streaks and profile windows use daily data.
+function chartSeries(series,end,days){
+  const interval=days<=90?'daily':days<=180?'weekly':'monthly';
+  const points=[];
+  let last;
+  for(let i=0;i<days;i++){
+    const day=end-days+1+i;
+    const key=interval==='monthly'?dateOf(day).slice(0,7):interval==='weekly'?Math.floor(i/7):day;
+    if(key!==last)points.push({day,msgs:0,ms:0});
+    last=key;
+    const row=series.get(day);
+    if(row){
+      points.at(-1).msgs+=row.msgs;
+      points.at(-1).ms+=row.ms;
+    }
+  }
+  return {points,interval};
 }
 
 function buildReport(stats,message,now,meta,runtime,args,lang) {
@@ -108,12 +146,12 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
     return {view:'privacy',hidden:stats.hidden(guild,id),stopped:stats.stopped(guild,id)};
   }
   const days = /^\d+$/.test(args.at(-1)) ? Number(args.pop()) : 14;
-  const daily = args.at(-1) === 'daily';
-  if (daily) args.pop();
+  const daily = args.at(-1)==='daily';
+  if(daily)args.pop();
   const target = args[0] ?? 'server';
   const uid = target === 'me' ? message.author.id : /^<@!?(\d+)>$/.exec(target)?.[1];
   const ranking = ['top','channels','voice'].includes(target);
-  if (days < 1 || days > 90 || args.length > 1 || (!uid && target !== 'server' && !((ranking||target==='heatmap') && !daily)))
+  if (days < 1 || days > RETENTION_DAYS || args.length > 1 || (!uid && target !== 'server' && !((ranking||target==='heatmap') && !daily)))
     return { view:'help' };
   if(uid && stats.hidden(guild,uid)) return {view:'privacy',blocked:true};
   const zone=stats.zone?.(guild)??'Asia/Tokyo';
@@ -143,9 +181,7 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
     const user = uid === message.author.id ? message.author : message.mentions?.find(u => u.id === uid);
     const cached = meta.users?.get(uid);
     const series = new Map(query('daily',!daily && uid ? RETENTION_DAYS : days).map(row => [row.day, row]));
-    const points = Array.from({length:days}, (_,i) => series.get(end-days+1+i) ??
-      {day:end-days+1+i,msgs:0,ms:0});
-    const card = { ...base, uid, view:daily ? 'daily' : 'summary', points,
+    const card = { ...base, uid, view:daily ? 'daily' : 'summary', ...chartSeries(series,end,days),
       name:cached?.name || user?.global_name || user?.username, avatar:user?.avatar ?? cached?.avatar,
       username:user?.username ?? cached?.username, joined:cached?.joined, icon:meta.icon,
       totals:query('totals') };
@@ -257,15 +293,16 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
         !author?.id || author.bot || author.id === self || d.webhook_id || ![0,19].includes(d.type ?? 0)) return;
     let content=(d.content ?? '').trimStart();
     const mention=/^<@!?(\d+)>\s*/.exec(content);
-    if (/^fs!stats(?:\s|$)/i.test(content)) content=content.slice(2);
-    else if (mention && mention[1]===self) content=content.slice(mention[0].length);
+    const addressed=mention && mention[1]===self;
+    if (addressed) content=content.slice(mention[0].length);
     else if (/^!stats(?:\s|$)/i.test(content)) return;
-    if (/^!stats(?:\s|$)/i.test(content)) {
+    const args=(addressed || /^fs!/i.test(content))?commandArgs(content):undefined;
+    if (args) {
       if (reports.size && !reports.has(channel)) return;
-      if (now < cooldown.get(channel) && !/^!stats\s+(optout|optin|hidden|privacy|lang(?:\s+(?:en|ja))?)\s*$/i.test(content)) return;
+      if (now < cooldown.get(channel) && !/^(optout|optin|hidden|privacy|lang(?: (?:en|ja))?)$/.test(args.join(' '))) return;
       for (const [id, until] of cooldown) if (until <= now) cooldown.delete(id);
-      if(!/^!stats\s+lang(?:\s|$)/i.test(content))cooldown.set(channel, now + 2000);
-      return command(stats, { ...d, content }, now, meta,runtime);
+      if(args[0]!=='lang')cooldown.set(channel, now + 2000);
+      return executeCommand(stats,d,now,meta??{},runtime,args);
     }
     stats.message(guild,author.id,channel,now);
   };

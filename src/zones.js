@@ -66,7 +66,7 @@ export function zonePicker({zone},lang,save){
   const en=lang==='en';
   const title=en?'Server time zone':'サーバーのタイムゾーン';
   const status=(en?'Current · ':'現在 · ')+zone;
-  const example='fs!stats tz set Europe/London';
+  const example='fs!tz set Europe/London';
   function controls(index){
     if(index===0)return digits;
     return [digits[index-1],...cities.slice(0,regions[index-1].length-2),zoneButtons[9]];

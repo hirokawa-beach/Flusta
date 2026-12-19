@@ -2,7 +2,7 @@
 
 [Overview](../README.en.md) · [Commands and reporting](usage.en.md) · [日本語](setup.md)
 
-This guide is for developers and operators running their own instance. To use the public bot, [invite Flusta to your server](../README.en.md#invite-flusta-to-your-server). Send `fs!stats lang en` for English replies. Console messages remain in Japanese.
+This guide is for developers and operators running their own instance. To use the public bot, [invite Flusta to your server](../README.en.md#invite-flusta-to-your-server). Send `fs!lang en` for English replies. Console messages remain in Japanese.
 
 ## Get the source
 
@@ -42,7 +42,7 @@ Tests and sample images require neither a bot token nor a separate database serv
    - PowerShell uses `Copy-Item .env.example .env`.
    - macOS and Linux use `cp .env.example .env`.
 2. Set `FLUXER_TOKEN` in `.env` to your bot token. Keep tokens and database credentials out of Git.
-3. Choose a storage option below and run `npm start` from the project root. Look for `接続完了` (connected), then try `fs!stats about` and `fs!stats help` in your test server. Press Ctrl+C to stop.
+3. Choose a storage option below and run `npm start` from the project root. Look for `接続完了` (connected), then try `fs!about` and `fs!help` in your test server. Press Ctrl+C to stop.
 
 | Storage | First setup |
 | --- | --- |
@@ -65,7 +65,7 @@ Set environment variables or edit `.env`. Restart the bot after changes.
 | `FLUSTA_REGION` | Optional public region label, such as `Japan`. Leave empty to hide it. |
 | `FLUXER_ORIGIN` | Defaults to `https://fluxer.com`. Use only a trusted instance because it determines where the bot sends its token. |
 
-In `fs!stats about`, 最終更新日時 is the modification time of `src/bot.js`, as reported by the file system. 稼働時間 is the time since the bot started. Ping measures the most recent Gateway heartbeat round trip. Heap shows the memory currently used by the Node.js heap.
+In `fs!about`, 最終更新日時 is the modification time of `src/bot.js`, as reported by the file system. 稼働時間 is the time since the bot started. Ping measures the most recent Gateway heartbeat round trip. Heap shows the memory currently used by the Node.js heap.
 
 ## Migrate SQLite history to PostgreSQL
 
@@ -73,7 +73,7 @@ Skip this section for a fresh installation. Before switching, let members know t
 
 1. Stop the bot. Keep `DB_PATH` pointing to the existing SQLite file. Its directory must be writable and have space for a backup.
 2. Set `DATABASE_URL` to the connection URI of an empty destination database. Run `npm run migrate` from the project root.
-3. Check the backup path after `SQLite backup` and the row counts after `Imported JST rows`. After a successful import, run `npm start` and verify totals, privacy settings and `fs!stats tz`.
+3. Check the backup path after `SQLite backup` and the row counts after `Imported JST rows`. After a successful import, run `npm start` and verify totals, privacy settings and `fs!tz`.
 
 The migration opens SQLite read-only, creates a timestamped backup beside it and imports that backup in one transaction. It rejects a second import or a destination containing Flusta data. If it fails, keep the bot stopped while investigating.
 

@@ -23,6 +23,11 @@ function movement(move,ui){
   return move===0?'—':(move>0?'▲':'▼')+Math.abs(move);
 }
 
+function tickLabel(card,index){
+  const date=dateOf(card.points[index].day);
+  return (card.interval==='monthly'?date.slice(0,7):date.slice(5)).replace('-','/');
+}
+
 export function render(card, avatar, avatars=new Map()) {
   const {view,points,totals,uid,days,end}=card;
   const ui=locale(card.lang);
@@ -99,7 +104,7 @@ export function render(card, avatar, avatars=new Map()) {
     }
     const a=scale(Math.max(...points.map(p=>p.msgs)));
     const b=scale(Math.max(...points.map(p=>p.ms/unit)));
-    const dx=(r-l)/days;
+    const dx=(r-l)/points.length;
     const X=i=>l+(i+.5)*dx;
     const Y=i=>bottom-points[i].ms/unit/b*(bottom-top);
     for(let i=0;i<=steps;i++){
@@ -108,8 +113,8 @@ export function render(card, avatar, avatars=new Map()) {
       label(num(a*i/steps),l-9,yy,14,sea,true,'right',52);
       label(num(b*i/steps),r+9,yy,14,blue,true,'left',52);
     }
-    for(const j of ticks(days,large?14:7)){
-      label(dateOf(points[j].day).slice(5).replace('-','/'),X(j),bottom+22,16,white,true,'center');
+    for(const j of ticks(points.length,card.interval==='monthly'?10:large?14:7)){
+      label(tickLabel(card,j),X(j),bottom+22,16,white,true,'center');
     }
     const bw=Math.min(44,dx*.61);
     points.forEach((p,i)=>{
@@ -120,7 +125,7 @@ export function render(card, avatar, avatars=new Map()) {
       c.beginPath();points.forEach((_,i)=>c.lineTo(X(i),Y(i)));
       c.lineJoin='round';c.lineWidth=6;c.strokeStyle=surface;c.stroke();
       c.lineWidth=3;c.strokeStyle=blue;c.stroke();
-      if(days<=31) points.forEach((_,i)=>{
+      if(points.length<=31) points.forEach((_,i)=>{
         dot(X(i),Y(i),5.8,surface);dot(X(i),Y(i),3.8,blue);
       });
     }
@@ -142,7 +147,7 @@ export function render(card, avatar, avatars=new Map()) {
     return finishCard();
   }
   box(0,0,1000,height,background);
-  const title=titles[view] ?? {help:ui.help,daily:ui.daily,privacy:ui.settings,heatmap:ui.heatmap}[view];
+  const title=titles[view] ?? {help:ui.help,daily:ui[card.interval??'daily'],privacy:ui.settings,heatmap:ui.heatmap}[view];
   const symbol={top:'message',channels:'hash',voice:'mic',help:'list',daily:'chart',privacy:'account',language:'list',timezone:'date',heatmap:'bars'}[view];
   const color=view==='voice'?blue:sea;
   const tagX=brand(26,34)+16;
@@ -187,25 +192,26 @@ export function render(card, avatar, avatars=new Map()) {
     panel(24,176,952,390);
     chart(48,194,904,352,true);
   }else if(view==='help'){
-    label(ui.dmNote,974,34,15,dim,false,'right',620);
+    label(ui.commandVisibility,974,34,15,dim,false,'right',620);
     const groups=[
-      ['server',ui.stats,sea,[['',ui.overview],[' me',ui.myActivity],[ui.mention,ui.theirActivity]]],
-      ['chart',ui.charts,blue,[[' daily',ui.serverDaily],[' me daily',ui.myDaily],[' heatmap',ui.byHour]]],
-      ['bars',ui.rankings,sea,[[' top',ui.posts],[' voice',ui.voiceTime],[' channels',ui.channelRank]]],
-      ['list',ui.tools,blue,[[' lang',ui.language],[ui.en?' lang ja':' lang en',ui.switchLang],[' about',ui.botInfo],[' about privacy',ui.policy]]],
-      ['account',ui.privacy+'  ·  DM',sea,[[' privacy',ui.check],[' hidden',ui.hide],[' optout',ui.optout],[' optin',ui.optin]]],
-      ['date',ui.timezone,blue,[[' tz',ui.check],[' tz set',ui.guildMenu],[' tz reset',ui.resetGuild]]]
+      ['server',ui.stats,sea,[['stats',ui.overview],['stats me',ui.myActivity],['stats'+ui.mention,ui.theirActivity]]],
+      ['chart',ui.charts,sea,[['stats daily',ui.serverDaily],['stats me daily',ui.myDaily],['stats heatmap',ui.byHour]]],
+      ['bars',ui.rankings,sea,[['stats top',ui.posts],['stats voice',ui.voiceTime],['stats channels',ui.channelRank]]],
+      ['list',ui.tools,blue,[['lang',ui.language],[ui.en?'lang ja':'lang en',ui.switchLang],['about',ui.botInfo],['about privacy',ui.policy]]],
+      ['account',ui.privacy,blue,[['privacy',ui.check],['hidden',ui.hide],['optout',ui.optout],['optin',ui.optin]],ui.dmNote],
+      ['date',ui.timezone,blue,[['tz',ui.check],['tz set',ui.guildMenu],['tz reset',ui.resetGuild]]]
     ];
-    groups.forEach(([type,heading,tint,rows],i)=>{
+    groups.forEach(([type,heading,tint,rows,note],i)=>{
       const x=24+i%2*483,y=70+Math.floor(i/2)*218;
       panel(x,y,469,204);
       drawIcon(c,type,x+18,y+16,23,tint);
       label(heading,x+51,y+27,19,white,true);
+      if(note)label(note,x+451,y+27,15,dim,false,'right',211);
       rows.forEach(([cmd,desc],j)=>{
         const step=rows.length===4?36:48;
         const cy=y+53+(j+0.5)*step;
         box(x+18,cy-step/2,433,1,stroke);
-        label('fs!stats'+cmd,x+18,cy,17,tint,true,'left',224);
+        label('fs!'+cmd,x+18,cy,17,tint,true,'left',224);
         label(desc,x+250,cy,16,dim,false,'left',207);
       });
     });
@@ -287,7 +293,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   const created=card.created?.replaceAll('-','/');
   const details=uid ? [
     ['server','',card.server,210,dim],
-    ['pulse',ui.active,ui.days(t.days),ui.en?174:132,sea],
+    ['pulse',ui.active,ui.days(t.days),ui.en?194:154,sea],
     ['account',ui.created,created,288,dim],
     ['join',ui.joined,Number.isFinite(joined) && dateOf(localDay(joined,card.zone)).replaceAll('-','/'),272,dim]
   ] : [
@@ -353,24 +359,24 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
     const unit=voice && Math.max(...points.map(p=>p.ms))>=3600000?3600000:60000;
     const unitName=ui.unit(voice,unit);
     heading(voice?'bars':'chart',x,y,voice?(uid?ui.voiceTrend:ui.combinedTrend):ui.messageTrend,
-      ui.en && !voice ? '' : ui.perDay+unitName);
+      ui.interval[card.interval??'daily']+(ui.en && !voice?'':(ui.en?' · ':'・')+unitName));
     const vals=points.map(p=>voice?p.ms/unit:p.msgs);
     const max=Math.max(...vals);
     const rough=Math.max(voice ? 0.25:1,max/4);
     const factor=10**Math.floor(Math.log10(rough));
     const step=[1,1.5,2,2.5,3,4,5,6,8,10].map(v=>v*factor)
       .find(v=>v>=rough && (voice||Number.isInteger(v)));
-    const l=x+77,r=x+w-31,b=y+h-39,top=y+66;
-    const dx=(r-l)/(voice?days:Math.max(1,days-1));
-    const X=i=>days===1?(l+r)/2:l+dx*(i+(voice ? 0.5:0));
+    const l=x+77,r=x+w-(card.interval==='monthly'?46:31),b=y+h-39,top=y+66;
+    const dx=(r-l)/(voice?vals.length:Math.max(1,vals.length-1));
+    const X=i=>vals.length===1?(l+r)/2:l+dx*(i+(voice ? 0.5:0));
     const Y=v=>b-(b-top)*v/(4*step);
     for(let i=0;i<=4;i++){
       const yy=Y(i*step);
       box(l,yy,r-l,1,stroke);
       label(num(i*step),l-11,yy,16,dim,true,'right',61);
     }
-    for(const j of ticks(days,6)){
-      label(dateOf(points[j].day).slice(5).replace('-','/'),X(j),b+21,16,dim,true,'center');
+    for(const j of ticks(vals.length,6)){
+      label(tickLabel(card,j),X(j),b+21,16,dim,true,'center');
     }
     if(!max){
       label(ui.empty,(l+r)/2,(top+b)/2,17,dim,false,'center');
@@ -388,9 +394,9 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
     }else{
       c.beginPath();vals.forEach((v,i)=>c.lineTo(X(i),Y(v)));
       c.strokeStyle=sea;c.lineWidth=3;c.lineJoin='round';c.stroke();
-      c.lineTo(X(days-1),b);c.lineTo(X(0),b);c.closePath();
+      c.lineTo(X(vals.length-1),b);c.lineTo(X(0),b);c.closePath();
       c.fillStyle=grad(top,b-top,sea+'28',sea+'03');c.fill();
-      if(days<=45) vals.forEach((v,i)=>dot(X(i),Y(v),4,sea));
+      if(vals.length<=45) vals.forEach((v,i)=>dot(X(i),Y(v),4,sea));
     }
   }
   graph(24,279,778,260,false);
@@ -454,7 +460,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
         const color=i?blue:sea;
         box(x+27,yy+13,238,3,stroke,1);
         box(x+27,yy+13,Math.max(2,238*row[metric]/rows[0][metric]),3,color,1);
-        label(movement(row.move),x+20,yy,14,dim,true,'left',36);
+        label(movement(row.move,ui),x+20,yy,14,dim,true,'left',36);
         label(rank,x,yy,16,['#ffd685','#c8d9eb','#f3b18d'][rank-1]||dim,true);
         const value=i?time(row.ms):num(row.msgs)+ui.count;
         label(value,x+265,yy,15,i?blue:sea,true,'right',125);

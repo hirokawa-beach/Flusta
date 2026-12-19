@@ -50,7 +50,8 @@ export async function snapshot(db,{guild,zone,end,days,uid,view,hidden}){
     const values=rows.reduce((a,r)=>({msgs:a.msgs+r.msgs,ms:a.ms+r.ms}),{msgs:0,ms:0});
     return {legacy:rows.some(r=>r.legacy),report:(_g,_now,_days,type)=>type==='daily'?rows:values};
   }
-  const params=[guild,zone,prior,end,start];
+  const canCompare=days*2<=RETENTION_DAYS;
+  const params=[guild,zone,canCompare?prior:start,end,start];
   const {rows}=await db.query(`WITH activity AS (
     SELECT ${localDate} AS day,uid,channel,messages,voice,false AS legacy
       FROM fl_activity WHERE ${range}
@@ -120,7 +121,7 @@ export async function snapshot(db,{guild,zone,end,days,uid,view,hidden}){
     Object.assign(sum,{joins:membership.joins??0,leaves:membership.leaves??0,active:current.length,
       writers:current.filter(r=>r.msgs).length,speakers:current.filter(r=>r.ms).length});
   }
-  const compare=(await db.query(`SELECT EXISTS(
+  const compare=canCompare && (await db.query(`SELECT EXISTS(
     SELECT 1 FROM fl_activity WHERE guild=$1 AND slot<($3::int+2)*96 AND ${localDate}<=$3
     UNION ALL SELECT 1 FROM fl_jst_activity WHERE guild=$1 AND day<=$3
   ) AS ok`,[guild,zone,prior])).rows[0].ok;

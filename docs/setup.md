@@ -41,7 +41,7 @@ npm ci
    - PowerShell では `Copy-Item .env.example .env`
    - macOS・Linux では `cp .env.example .env`
 2. `.env` の `FLUXER_TOKEN` に Bot トークンを設定します。トークンや接続情報を Git に含めないでください。
-3. 保存先を選び、プロジェクト直下で `npm start` を実行します。「接続完了」が出たらテストサーバーで `fs!stats about` と `fs!stats help` を試します。停止は Ctrl+C です。
+3. 保存先を選び、プロジェクト直下で `npm start` を実行します。「接続完了」が出たらテストサーバーで `fs!about` と `fs!help` を試します。停止は Ctrl+C です。
 
 | 保存先 | 初回の設定 |
 | --- | --- |
@@ -72,7 +72,7 @@ npm ci
 
 1. Bot を停止し、`DB_PATH` が既存の SQLite ファイルを指していることを確認します。バックアップ用に同じディレクトリに書き込み権限と空き容量が必要です。
 2. `DATABASE_URL` に空の移行先の接続URIを指定し、プロジェクト直下で `npm run migrate` を実行します。
-3. `SQLite backup` の保存先と `Imported JST rows` の行数を確認します。成功後に `npm start` で再開し、集計値、公開設定、`fs!stats tz` の結果を確認します。
+3. `SQLite backup` の保存先と `Imported JST rows` の行数を確認します。成功後に `npm start` で再開し、集計値、公開設定、`fs!tz` の結果を確認します。
 
 元のSQLiteは読み取り専用で開き、同じディレクトリの日時付きバックアップを移行元にします。専用テーブルが空のDBにだけ、統計と設定を1トランザクションで取り込みます。再実行は拒否します。失敗した場合はサービスを停止したままログを確認してください。
 
