@@ -7,7 +7,74 @@ import { Stats, dayOf } from '../src/stats.js';
 import { about, createHandler } from '../src/commands.js';
 import { aboutMenu, connect, send, prepareCard } from '../src/gateway.js';
 import { render, ticks } from '../src/cards.js';
+import { locale } from '../src/i18n.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+
+test('返信言語は実行者とサーバー別に保持し、再起動後も復元する',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'flusta-lang-'));
+  const path=join(dir,'lang.sqlite');
+  let stats=new Stats(path);
+  t.after(()=>{stats.db.close();rmSync(dir,{recursive:true,force:true});});
+  let handle=createHandler(stats);
+  const run=(content,extra={})=>handle('MESSAGE_CREATE',{...msg,...extra,content},now);
+  handle('READY',{user:{id:'999'}},now);
+  assert.equal(run('fs!stats lang').lang,'ja');
+  assert.equal(run('<@999> !stats lang EN').lang,'en');
+  assert.equal(run('fs!stats lang',{author:{id:'4'}}).lang,'ja');
+  assert.equal(run('fs!stats lang',{guild_id:'7',channel_id:'8'}).lang,'ja');
+  stats.db.close();
+  stats=new Stats(path);
+  handle=createHandler(stats);
+  assert.equal(run('fs!stats lang').lang,'en');
+  assert.equal(run('fs!stats lang fr').invalid,true);
+  assert.equal(run('fs!stats lang ja extra').lang,'en');
+  assert.equal(run('fs!stats <@4> daily 7').lang,'en');
+  assert.equal(run('fs!stats lang ja').lang,'ja');
+  assert.equal(stats.db.prepare('SELECT count(*) AS n FROM language_en').get().n,0);
+  assert.equal(stats.report('1',now,1).msgs,0);
+});
+
+test('英語の統計画像は名前と数値を保ち、空データと全画面を描画できる',t=>{
+  const {handle,post}=setup(t);
+  handle('GUILD_CREATE',{id:'1',name:'投稿数',channels:[{id:'2',name:'参加'}]},now);
+  post('fs!stats lang en');
+  for(const [i,cmd] of ['','me','daily','me daily','top','voice','channels','heatmap','privacy','help','lang'].entries()){
+    const card=post('fs!stats '+cmd,{},now+3000*i);
+    assert.equal(card.lang,'en');
+    assert.equal(render(card).readUInt32BE(1),0x504e470d);
+  }
+  post('hello',{},now+33000);
+  const report=post('fs!stats',{},now+36000);
+  assert.equal(report.server,'投稿数');
+  assert.equal(report.channels[0].name,'参加');
+  assert.equal(report.totals.msgs,1);
+  assert.notDeepEqual(render(report),render({...report,lang:'ja'}));
+  assert.equal(locale('en').period(1),'Today');
+  assert.equal(locale('en').time(3660000),'1h 1m');
+  assert.equal(locale('ja').time(3660000),'1時間1分');
+  assert.equal(locale('en').peak({weekday:6,hour:0}).trim(),'Peak  Sun 00:00 JST');
+});
+
+test('英語で開いたAboutは言語の再設定後も英語でページを切り替える',async t=>{
+  const {post}=setup(t);
+  post('fs!stats lang en');
+  const reply=post('fs!stats about');
+  assert.equal(reply.embed.fields[2].name,'Uptime');
+  const pages=[];
+  const menu=aboutMenu('test',async(url,opts)=>{
+    if(opts.body)pages.push(JSON.parse(opts.body).embeds[0]);
+    return new Response(null,{status:204});
+  });
+  await menu.open('https://example.org','2','123','3',reply.page,reply.lang);
+  post('fs!stats lang ja');
+  for(const name of ['📖','🔒','🔒']){
+    await menu.react('MESSAGE_REACTION_ADD',{channel_id:'2',message_id:'123',user_id:'3',emoji:{name}});
+  }
+  assert.equal(pages[0].title,'Help');
+  assert.equal(pages[1].title,'Privacy policy');
+  assert.match(pages[1].fields[0].value,/365 days/);
+  assert.equal(pages[2].fields[2].name,'Uptime');
+});
 
 test('Flustaの紹介はメンション付きでも通知なしのEmbedで返信する',async t=>{
   const {handle,post,stats}=setup(t);

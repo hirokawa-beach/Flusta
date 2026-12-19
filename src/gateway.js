@@ -123,19 +123,19 @@ export function aboutMenu(token, request=fetch,runtime={}) {
     for(const [id,s] of sessions) if(s.until<=Date.now()) sessions.delete(id);
   }
   return {
-    async open(api,channel,id,user,page){
+    async open(api,channel,id,user,page,lang='ja'){
       if(!id)return;
       prune();
       if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
       const url=`${api}/channels/${channel}/messages/${id}`;
-      const s={channel,user,page,url,until:Date.now()+300000,busy:false};
+      const s={channel,user,page,url,lang,until:Date.now()+300000,busy:false};
       sessions.set(id,s);
       try{
         for(const emoji of buttons.keys())
           await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
       }catch(error){
         sessions.delete(id);
-        await update(url,{...about(s.page,runtime).embed,footer:{text:'fs!stats about usage　｜　fs!stats about privacy'}});
+        await update(url,{...about(s.page,runtime,s.lang).embed,footer:{text:'fs!stats about usage  |  fs!stats about privacy'}});
         throw error;
       }
     },
@@ -151,7 +151,7 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       try{
         while(s.next!==s.page && sessions.has(d.message_id)){
           const target=s.next;
-          await update(s.url,about(target,runtime).embed);
+          await update(s.url,about(target,runtime,s.lang).embed);
           s.page=target;
         }
       }finally{s.busy=false;s.next=undefined;}

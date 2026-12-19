@@ -2,7 +2,7 @@
 
 [Overview](../README.en.md) · [Commands and reporting](usage.en.md) · [日本語](setup.md)
 
-This guide is for developers and operators running their own instance. To use the public bot, [invite Flusta to your server](../README.en.md#invite-flusta-to-your-server). The bot’s replies and most console messages are currently in Japanese.
+This guide is for developers and operators running their own instance. To use the public bot, [invite Flusta to your server](../README.en.md#invite-flusta-to-your-server). Send `fs!stats lang en` for English replies. Console messages remain in Japanese.
 
 ## Set up a Fluxer application
 
@@ -84,6 +84,7 @@ After `npm ci`, the following commands work without a bot token.
 | --- | --- |
 | `npm test` | Test aggregation, image rendering and communication logic |
 | `npm run demo` | Generate sample reports in `dist/demo/` |
+| `npm run demo -- --en` | Generate English sample reports in `dist/demo/en/` |
 | `npm run icons` | Export [icons](../src/icons.js) as SVG and PNG in `dist/icons/` |
 | `npm run package:pi` | Build `dist/fluxer-stat-pi.tar.gz` using the system `tar` command |
 | `npm run check` | Discover the endpoints and wait for a Gateway Hello without authenticating. This does not verify permissions or credentials. |

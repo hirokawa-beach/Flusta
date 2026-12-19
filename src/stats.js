@@ -15,6 +15,9 @@ export class Stats {
     this.db.exec(`
       PRAGMA journal_mode=WAL;
       PRAGMA busy_timeout=5000;
+      CREATE TABLE IF NOT EXISTS language_en (
+        guild TEXT, uid TEXT, PRIMARY KEY(guild,uid)
+      ) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS hidden (
         guild TEXT, uid TEXT, PRIMARY KEY(guild,uid)
       ) WITHOUT ROWID;
@@ -58,6 +61,15 @@ export class Stats {
 
   hidden(guild,uid) {
     return !!this.db.prepare('SELECT 1 FROM hidden WHERE guild=? AND uid=?').get(guild,uid);
+  }
+
+  language(guild,uid) {
+    return this.db.prepare('SELECT 1 FROM language_en WHERE guild=? AND uid=?').get(guild,uid) ? 'en' : 'ja';
+  }
+
+  setLanguage(guild,uid,lang) {
+    if(lang==='en')this.db.prepare('INSERT OR IGNORE INTO language_en VALUES (?,?)').run(guild,uid);
+    if(lang==='ja')this.db.prepare('DELETE FROM language_en WHERE guild=? AND uid=?').run(guild,uid);
   }
 
   stopped(guild,uid) {

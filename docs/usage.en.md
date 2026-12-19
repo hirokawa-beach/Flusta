@@ -2,7 +2,9 @@
 
 [Overview](../README.en.md) · [Setup and operations](setup.en.md) · [日本語](usage.md)
 
-Flusta currently replies in Japanese. The commands below work as written. For `@member`, select a real member from Fluxer’s mention list.
+Send **`fs!stats lang en`** for English replies. Use `fs!stats lang` to check your current language or `fs!stats lang ja` to return to Japanese. For `@member`, select a real member from Fluxer’s mention list.
+
+Flusta saves your English preference with your user and server IDs until you switch back. The setting only affects replies to your commands in that server, including reports about other members. Names and the JST reporting period stay the same. Existing messages keep their original language.
 
 ## Commands
 

@@ -1,3 +1,4 @@
+import { locale } from './i18n.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { readFileSync } from 'node:fs';
 import { drawIcon } from './icons.js';
@@ -10,26 +11,23 @@ const background='#191a1c', surface='#27282b', stroke='#404145';
 const white='#f5f5f5', dim='#d4d5d7', sea='#72cfbc', blue='#91b8ec';
 const paper='#faf9f3', aqua='#70e2d1';
 const num=n=>n.toLocaleString('ja-JP');
-const titles={top:'投稿数ランキング',voice:'通話時間ランキング',channels:'チャンネル別投稿数'};
-function time(ms) {
-  const m=Math.floor(ms/60000);
-  if (ms && !m) return '1分未満';
-  return m>=60 ? Math.floor(m/60)+'時間'+(m%60 ? m%60+'分':'') : m+'分';
-}
 
 export function ticks(days,limit){
   const step=Math.max(1,Math.ceil((days-1)/(limit-1)));
   return Array.from({length:Math.floor((days-1)/step)+1},(_,i)=>i*step);
 }
-function movement(move){
+function movement(move,ui){
   if(move==null)return '';
-  if(move==='new')return '新';
+  if(move==='new')return ui.newEntry;
   return move===0?'—':(move>0?'▲':'▼')+Math.abs(move);
 }
 
 export function render(card, avatar, avatars=new Map()) {
   const {view,points,totals,uid,days,end}=card;
-  const height=card.rows ? 214+Math.max(1,card.rows.length)*56 : view==='help'?578:view==='privacy'?220:view==='heatmap'?760:590;
+  const ui=locale(card.lang);
+  const {time}=ui;
+  const titles={top:ui.postsRank,voice:ui.voiceRank,channels:ui.channelRank,language:ui.language};
+  const height=card.rows ? 214+Math.max(1,card.rows.length)*56 : view==='help'?578:(view==='privacy'||view==='language')?220:view==='heatmap'?760:590;
   const summary=view==='summary';
   const canvas=summary?createCanvas(1920,1080):createCanvas(1500,height*1.5);
   const c=canvas.getContext('2d');
@@ -87,9 +85,9 @@ export function render(card, avatar, avatars=new Map()) {
   function chart(x,y,w,h,large) {
     const unit=Math.max(...points.map(p=>p.ms))>=3600000?3600000:60000;
     const l=x+41,r=x+w-41,bottom=y+h-32,top=y+60;
-    box(x,y+7,11,14,sea,2);label('投稿数',x+20,y+14,16,sea,true);
+    box(x,y+7,11,14,sea,2);label(ui.posts,x+20,y+14,16,sea,true);
     box(x+112,y+13,25,3,blue);dot(x+124,y+14,5,blue);
-    label((uid?'通話':'延べ通話')+(unit===60000?'（分）':'（時間）'),x+145,y+14,16,blue,true);
+    label((uid?ui.voice:ui.combined)+(unit===60000?ui.minutesAxis:ui.hoursAxis),x+145,y+14,16,blue,true);
     const steps=4;
     function scale(max) {
       const rough=Math.max(1,max/steps);
@@ -125,7 +123,7 @@ export function render(card, avatar, avatars=new Map()) {
     }
     if(!points.some(p=>p.ms||p.msgs)) {
       box(l+10,top+10,r-l-20,bottom-top-20,surface);
-      label('この期間の記録はありません',(l+r)/2,(top+bottom)/2,18,dim,false,'center');
+      label(ui.empty,(l+r)/2,(top+bottom)/2,18,dim,false,'center');
     }
   }
   if(summary) {
@@ -133,8 +131,8 @@ export function render(card, avatar, avatars=new Map()) {
     return canvas.toBuffer('image/png');
   }
   box(0,0,1000,height,background);
-  const title=titles[view] ?? {help:'コマンド一覧',daily:'日別の活動',privacy:'個人統計の公開設定',heatmap:'曜日 × 時間帯'}[view];
-  const symbol={top:'message',channels:'hash',voice:'mic',help:'list',daily:'chart',privacy:'account',heatmap:'bars'}[view];
+  const title=titles[view] ?? {help:ui.help,daily:ui.daily,privacy:ui.settings,heatmap:ui.heatmap}[view];
+  const symbol={top:'message',channels:'hash',voice:'mic',help:'list',daily:'chart',privacy:'account',language:'list',heatmap:'bars'}[view];
   const color=view==='voice'?blue:sea;
   const tagX=brand(26,34)+16;
   c.font=font(17,true);
@@ -145,19 +143,24 @@ export function render(card, avatar, avatars=new Map()) {
     label(span,974,34,17,dim,true,'right');
     drawIcon(c,'date',946-c.measureText(span).width,24,20,blue);
   }
-  if(view==='privacy'){
+  if(view==='language'){
+    panel(24,70,952,126);
+    drawIcon(c,'list',48,108,44,sea);
+    label(card.invalid?ui.invalid:ui.languageStatus,116,111,24,white,true);
+    label(ui.languageHint,116,156,18,dim);
+  }else if(view==='privacy'){
     panel(24,70,952,126);
     drawIcon(c,'people',48,108,44,dim);
-    label(card.blocked?'このメンバーの統計は非公開です':card.hidden?'個人統計とランキングは非公開です':'個人統計とランキングは公開中です',116,111,24,white,true);
-    label(card.blocked?'公開設定を変更できるのは本人だけです。':card.stopped?'集計停止中です。停止前の記録は保存期限まで残ります。':'このサーバーでの活動を集計中です。',116,156,18,dim);
+    label(card.blocked?ui.private:card.hidden?ui.hidden:ui.public,116,111,24,white,true);
+    label(card.blocked?ui.ownerOnly:card.stopped?ui.stopped:ui.collecting,116,156,18,dim);
   }else if(view==='heatmap'){
     heatmap(card,{box,label,panel});
   }else if(view==='daily') {
     portrait(60,112,32,32);
     label(name,110,98,24,white,true,'left',340);
-    label((uid?'個人統計':'サーバー統計')+'  ·  過去'+days+'日間',110,132,16,dim);
-    for(const [x,type,key,value,tint] of [[470,'message','投稿数',num(totals.msgs)+'件',sea],
-        [705,'mic',uid?'通話時間':'延べ通話時間',time(totals.ms),blue]]){
+    label((uid?ui.personal:ui.server)+'  ·  '+ui.period(days),110,132,16,dim);
+    for(const [x,type,key,value,tint] of [[470,'message',ui.posts,num(totals.msgs)+ui.count,sea],
+        [705,'mic',uid?ui.voiceTime:ui.combinedTime,time(totals.ms),blue]]){
       panel(x,70,x===470?221:271,90);
       drawIcon(c,type,x+16,84,21,tint);
       label(key,x+46,94,16,dim,true);
@@ -166,12 +169,13 @@ export function render(card, avatar, avatars=new Map()) {
     panel(24,176,952,390);
     chart(48,194,904,352,true);
   }else if(view==='help'){
-    label('Flustaについて　fs!stats about',966,34,17,dim,true,'right');
+    label(ui.switchLang,625,34,16,white,true,'right');
+    label(ui.about,966,34,17,dim,true,'right');
     const groups=[
-      ['server','統計',sea,[['','サーバー全体'],[' me','自分の活動'],[' @ユーザー','指定した人の活動']]],
-      ['chart','グラフ',blue,[[' daily','サーバーの日別推移'],[' me daily','自分の日別推移'],[' heatmap','曜日と時間帯別の活動']]],
-      ['bars','ランキング',sea,[[' top','投稿数'],[' voice','通話時間'],[' channels','チャンネル別投稿数']]],
-      ['account','個人統計の集計と公開',dim,[[' privacy','設定を確認'],[' optout','集計停止・非公開'],[' hidden','集計あり・非公開'],[' optin','集計あり・公開']]]
+      ['server',ui.stats,sea,[['',ui.overview],[' me',ui.myActivity],[ui.mention,ui.theirActivity]]],
+      ['chart',ui.charts,blue,[[' daily',ui.serverDaily],[' me daily',ui.myDaily],[' heatmap',ui.byHour]]],
+      ['bars',ui.rankings,sea,[[' top',ui.posts],[' voice',ui.voiceTime],[' channels',ui.channelRank]]],
+      ['account',ui.privacy,dim,[[' privacy',ui.check],[' optout',ui.optout],[' hidden',ui.hide],[' optin',ui.optin]]]
     ];
     groups.forEach(([type,heading,tint,rows],i)=>{
       const x=24+i%2*483,y=72+Math.floor(i/2)*222;
@@ -187,35 +191,35 @@ export function render(card, avatar, avatars=new Map()) {
       });
     });
     drawIcon(c,'date',31,532,21,blue);
-    label('集計日数はコマンドの末尾に指定できます（1〜90日）',63,542,17,dim);
-    label('例　fs!stats me daily 30',966,542,17,white,true,'right');
+    label(ui.daysHint,63,542,17,dim);
+    label(ui.example,966,542,17,white,true,'right');
   }else{
     const voice=view==='voice', val=row=>voice?row.ms:row.msgs;
     drawIcon(c,'server',29,82,22,dim);
     label(card.server,63,93,21,white,true,'left',660);
-    label('過去'+days+'日間',971,93,17,dim,true,'right');
+    label(ui.period(days),971,93,17,dim,true,'right');
     panel(24,125,952,height-149);
     const showMoves=card.rows.some(r=>r.move!=null);
     const nameX=showMoves?177:106;
-    label('順位',45,154,16,dim,true);
-    if(showMoves)label('前期比',102,154,16,dim,true);
-    label(view==='channels'?'チャンネル':'メンバー',nameX,154,16,dim,true);
-    label(voice?'通話時間':'投稿数',953,154,16,dim,true,'right');
+    label(ui.rank,45,154,16,dim,true);
+    if(showMoves)label(ui.change,102,154,16,dim,true);
+    label(view==='channels'?ui.channel:ui.member,nameX,154,16,dim,true);
+    label(voice?ui.voiceTime:ui.posts,953,154,16,dim,true,'right');
     box(44,178,910,1,stroke);
-    if(!card.rows.length)label('この期間の記録はありません',500,207,18,dim,false,'center');
+    if(!card.rows.length)label(ui.empty,500,207,18,dim,false,'center');
     let rank=0;
     card.rows.forEach((row,i)=>{
       const y=208+i*56;
       if(!i || val(row)!==val(card.rows[i-1])) rank=i+1;
       if(i)box(44,y-28,910,1,stroke);
       label(rank,62,y,21,['#ffd685','#c8d9eb','#f3b18d'][rank-1]||dim,true,'center');
-      if(showMoves)label(movement(row.move),125,y,16,dim,true,'center',68);
+      if(showMoves)label(movement(row.move,ui),125,y,16,dim,true,'center',68);
       if(view!=='channels') portrait(nameX+18,y,18,18,row);
       const textX=nameX+(view==='channels'?0:48);
       label(view==='channels'?'#  '+row.name:(row.name||row.id),textX,y,19,white,true,'left',462-textX);
       box(482,y-5,269,10,stroke,4);
       box(482,y-5,Math.max(3,269*val(row)/val(card.rows[0])),10,color,4);
-      label(voice?time(row.ms):num(row.msgs)+'件',953,y,19,color,true,'right',185);
+      label(voice?time(row.ms):num(row.msgs)+ui.count,953,y,19,color,true,'right',185);
     });
   }
   return canvas.toBuffer('image/png');
@@ -223,6 +227,7 @@ export function render(card, avatar, avatars=new Map()) {
 
 
 function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,panel}) {
+  const ui=locale(card.lang), {time}=ui;
   const {uid,totals:t,points,days,previous,leaders,channels}=card;
   const palette=[sea,blue,'#b5a5d4','#d8b282','#ca96a6','#838994'];
   const grad=(y,h,a,b)=>{
@@ -239,7 +244,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   }
   box(0,0,1440,810,background);
   const tagX=brand(31,29)+17;
-  const title=uid?'個人統計':'サーバー統計';
+  const title=uid?ui.personal:ui.server;
   c.font=font(16,true);
   const tagWidth=Math.ceil(c.measureText(title).width)+48;
   box(tagX,14,tagWidth,30,'#303135',8);
@@ -252,7 +257,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
     c.restore();
   }else icon('server',tagX+10,20,18,dim);
   centeredText(title,tagX+35,29,16,dim);
-  if(uid)centeredText('連続アクティブ  '+card.streak+(card.streak===RETENTION_DAYS?'日以上':'日'),tagX+tagWidth+18,29,17,white);
+  if(uid)centeredText(ui.streak(card.streak,RETENTION_DAYS),tagX+tagWidth+18,29,17,white);
   portrait(69,93,38,38);
   label(name,125,74,33,white,true,'left',565);
   if(uid && card.username && card.username!==name){
@@ -263,14 +268,14 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   const created=card.created?.replaceAll('-','/');
   const details=uid ? [
     ['server','',card.server,210,dim],
-    ['pulse','活動',t.days+'日',132,sea],
-    ['account','アカウント作成',created,288,dim],
-    ['join','サーバー参加',Number.isFinite(joined) && dateOf(dayOf(joined)).replaceAll('-','/'),272,dim]
+    ['pulse',ui.active,ui.days(t.days),ui.en?174:132,sea],
+    ['account',ui.created,created,288,dim],
+    ['join',ui.joined,Number.isFinite(joined) && dateOf(dayOf(joined)).replaceAll('-','/'),272,dim]
   ] : [
-    ['join','参加',num(t.joins||0)+'人',168,sea],
-    ['leave','退出',num(t.leaves||0)+'人',168,'#e6a5a5'],
-    ['date','サーバー作成',created,272,dim],
-    ['mic','最長通話',card.voiceChannel?.name,280,blue]
+    ['join',ui.joins,num(t.joins||0)+ui.people,168,sea],
+    ['leave',ui.leaves,num(t.leaves||0)+ui.people,168,'#e6a5a5'],
+    ['date',ui.serverCreated,created,272,dim],
+    ['mic',ui.topVoice,card.voiceChannel?.name,280,blue]
   ];
   let cursor=126;
   for(const [type,key,value,limit,color] of details){
@@ -291,23 +296,23 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   const dateLabel=range.replaceAll('-','/');
   label(dateLabel,1405,75,23,white,true,'right');
   icon('date',1405-c.measureText(dateLabel).width-34,63,23,blue);
-  label('過去'+days+'日間  ·  JST',1405,116,17,dim,false,'right');
+  label(ui.period(days)+'  ·  JST',1405,116,17,dim,false,'right');
   const change=(key,otherwise)=>{
     if(!previous?.[key])return otherwise;
     const v=(t[key]/previous[key]-1)*100;
-    return '前期比 '+(v>0?'+':'')+v.toFixed(1)+'%';
+    return ui.delta+(v>0?'+':'')+v.toFixed(1)+'%';
   };
   const metrics=uid?[
-    ['message','送信メッセージ数',num(t.msgs),t.msgs?'サーバー '+num(card.postsRank)+'位':'投稿なし'],
-    ['hash','利用チャンネル数',num(t.channels)],
-    ['mic','通話時間',time(t.ms),t.ms?'サーバー '+num(card.voiceRank)+'位':'通話なし'],
-    ['calls','通話参加回数',num(card.calls)+'回'],
-    ['screen','画面共有時間',time(card.sharing)]
+    ['message',ui.sent,num(t.msgs),t.msgs?ui.serverRank+num(card.postsRank)+ui.place:ui.noPosts],
+    ['hash',ui.used,num(t.channels)],
+    ['mic',ui.voiceTime,time(t.ms),t.ms?ui.serverRank+num(card.voiceRank)+ui.place:ui.noVoice],
+    ['calls',ui.calls,num(card.calls)+ui.times],
+    ['screen',ui.sharing,time(card.sharing)]
   ]:[
-    ['people','メンバー数',card.memberCount==null?'—':num(card.memberCount)],
-    ['message','メッセージ数',num(t.msgs),change('msgs','投稿者 '+num(t.writers)+'人')],
-    ['mic','延べ通話時間',time(t.ms),change('ms','通話参加 '+num(t.speakers)+'人')],
-    ['pulse','アクティブメンバー',num(t.active)]
+    ['people',ui.members,card.memberCount==null?'—':num(card.memberCount)],
+    ['message',ui.messages,num(t.msgs),change('msgs',ui.writers+num(t.writers)+ui.people)],
+    ['mic',ui.combinedTime,time(t.ms),change('ms',ui.speakers+num(t.speakers)+ui.people)],
+    ['pulse',ui.activeMembers,num(t.active)]
   ];
   const width=1404/metrics.length-12;
   metrics.forEach(([type,key,value,detail],i)=>{
@@ -319,15 +324,17 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
     label(value,x+71,detail?208:225,value.length>8?23:29,white,true,'left',width-80);
     const delta=uid && (i===0||i===2) ? change(i===0?'msgs':'ms','') : '';
     if(delta){
-      label(detail,x+15,242,16,dim,true,'left',115);
-      label(delta,x+width-13,242,16,delta.includes(' -')?'#ffb6b6':sea,true,'right',width-145);
+      const rankWidth=ui.en?90:115;
+      label(detail,x+15,242,16,dim,true,'left',rankWidth);
+      label(delta,x+width-13,242,16,delta.includes(' -')?'#ffb6b6':sea,true,'right',width-rankWidth-32);
     }else if(detail) label(detail,x+72,242,17,detail.includes(' -')?'#ffb6b6':dim,true,'left',width-80);
   });
   function graph(x,y,w,h,voice){
     panel(x,y,w,h);
     const unit=voice && Math.max(...points.map(p=>p.ms))>=3600000?3600000:60000;
-    const unitName=voice?(unit===3600000?'時間':'分'):'件';
-    heading(voice?'bars':'chart',x,y,voice?(uid?'通話時間の推移':'延べ通話時間の推移'):'メッセージ数の推移','日別・'+unitName);
+    const unitName=ui.unit(voice,unit);
+    heading(voice?'bars':'chart',x,y,voice?(uid?ui.voiceTrend:ui.combinedTrend):ui.messageTrend,
+      ui.en && !voice ? '' : ui.perDay+unitName);
     const vals=points.map(p=>voice?p.ms/unit:p.msgs);
     const max=Math.max(...vals);
     const rough=Math.max(voice ? 0.25:1,max/4);
@@ -347,7 +354,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
       label(dateOf(points[j].day).slice(5).replace('-','/'),X(j),b+21,16,dim,true,'center');
     }
     if(!max){
-      label('この期間の記録はありません',(l+r)/2,(top+b)/2,17,dim,false,'center');
+      label(ui.empty,(l+r)/2,(top+b)/2,17,dim,false,'center');
     }else if(voice){
       const bw=Math.min(44,dx*.68);
       vals.forEach((v,i)=>{
@@ -369,18 +376,18 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   }
   graph(24,279,778,260,false);
   panel(816,279,600,260);
-  heading('ring',816,279,'チャンネル別の投稿割合');
+  heading('ring',816,279,ui.shares);
   const slices=channels.map(ch=>[ch.name,ch.msgs]);
   const rest=t.msgs-channels.reduce((n,ch)=>n+ch.msgs,0);
-  if(rest>0)slices.push(['その他',rest]);
+  if(rest>0)slices.push([ui.other,rest]);
   let angle=-Math.PI/2;
   function arc(start,end,color){
     c.beginPath();c.arc(975,431,78,start,end);c.strokeStyle=color;c.lineWidth=32;c.stroke();
   }
   arc(0,Math.PI*2,stroke);
   label(num(t.msgs),975,422,26,white,true,'center',115);
-  label('メッセージ',975,451,14,dim,false,'center');
-  if(!slices.length)label('投稿なし',1110,431,17,dim);
+  label(ui.message,975,451,14,dim,false,'center');
+  if(!slices.length)label(ui.noPosts,1110,431,17,dim);
   slices.forEach(([key,value],i)=>{
     const f=value/t.msgs, yy=431+(i-(slices.length-1)/2)*31;
     const next=angle+2*Math.PI*f;
@@ -391,36 +398,36 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   });
   panel(24,553,600,234);
   if(uid){
-    heading('list',24,553,'期間別の活動');
-    label('投稿数',347,582,16,sea,true,'right');
-    label('通話時間',600,582,16,blue,true,'right');
+    heading('list',24,553,ui.periods);
+    label(ui.posts,347,582,16,sea,true,'right');
+    label(ui.voiceTime,600,582,16,blue,true,'right');
     card.periods.forEach(({n,msgs,ms},i)=>{
       const yy=618+i*30;
       box(46,yy-15,555,1,stroke);
-      label(n===1?'今日':'過去'+n+'日間',48,yy,16,dim);
-      label(num(msgs)+'件',347,yy,17,white,true,'right');
+      label(n===1?ui.today:ui.period(n),48,yy,16,dim);
+      label(num(msgs)+ui.count,347,yy,17,white,true,'right');
       label(time(ms),600,yy,17,white,true,'right');
     });
     box(46,698,555,1,stroke);
     [channels[0],card.voiceChannel].forEach((row,i)=>{
       const yy=723+i*36, color=i?blue:sea;
       icon(i?'mic':'hash',47,yy-10,20,color);
-      label(i?'最長通話':'最多投稿',79,yy,16,color,true);
-      label(row?.name || '記録なし',180,yy,16,white,true,'left',242);
-      if(row)label(i?time(row.ms):num(row.msgs)+'件',600,yy,16,white,true,'right',170);
+      label(i?ui.topVoice:ui.topPosts,79,yy,16,color,true);
+      label(row?.name || ui.noData,180,yy,16,white,true,'left',242);
+      if(row)label(i?time(row.ms):num(row.msgs)+ui.count,600,yy,16,white,true,'right',170);
     });
   }else{
     box(324,571,1,196,stroke);
     [leaders,card.voiceLeaders].forEach((rows,i)=>{
       const x=44+i*294, metric=i?'ms':'msgs';
       icon(i?'mic':'message',x,571,21,i?blue:sea);
-      label(i?'通話 TOP5':'投稿 TOP5',x+30,582,17,white,true);
+      label(i?ui.voiceTop:ui.postsTop,x+30,582,17,white,true);
       if(rows.length>=2){
         const gap=rows[0][metric]-rows[1][metric];
-        const diff=gap===0?'同率首位':'首位差 '+(i?time(gap):num(gap)+'件');
+        const diff=gap===0?ui.tie:ui.gap+(i?time(gap):num(gap)+ui.count);
         label(diff,x+265,582,15,dim,true,'right',139);
       }
-      if(!rows.length)label('記録なし',x+126,685,16,dim,false,'center');
+      if(!rows.length)label(ui.noData,x+126,685,16,dim,false,'center');
       let rank=0;
       rows.forEach((row,j)=>{
         if(!j||row[metric]!==rows[j-1][metric])rank=j+1;
@@ -430,7 +437,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
         box(x+27,yy+13,Math.max(2,238*row[metric]/rows[0][metric]),3,color,1);
         label(movement(row.move),x+20,yy,14,dim,true,'left',36);
         label(rank,x,yy,16,['#ffd685','#c8d9eb','#f3b18d'][rank-1]||dim,true);
-        const value=i?time(row.ms):num(row.msgs)+'件';
+        const value=i?time(row.ms):num(row.msgs)+ui.count;
         label(value,x+265,yy,15,i?blue:sea,true,'right',125);
         const valueWidth=Math.min(125,c.measureText(value).width);
         const avatarX=x+(row.move==null?34:72);
@@ -443,22 +450,23 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
 }
 
 function heatmap(card,{box,label,panel}){
+  const ui=locale(card.lang), {time,weekdays}=ui;
   label(card.server,32,86,20,white,true,'left',700);
-  label('過去'+card.days+'日間',965,86,17,dim,true,'right');
+  label(ui.period(card.days),965,86,17,dim,true,'right');
   const cells=new Map(card.cells.map(r=>[24*r.weekday+r.hour,r]));
   ['msgs','ms'].forEach((key,index)=>{
     const y=126+index*304;
     panel(24,y-15,952,294);
     const max=Math.max(0,...card.cells.map(r=>r[key]));
     const peak=card.cells.find(r=>r[key]===max);
-    const weekdays='月火水木金土日';
+
     const color=index?blue:sea;
-    label(index?'延べ通話時間':'投稿数',42,y+12,21,color,true);
-    const detail=max ? 'ピーク  '+weekdays[peak.weekday]+'曜 '+peak.hour+'時台   '+(index?time(max):num(max)+'件') : '記録なし';
+    label(index?ui.combinedTime:ui.posts,42,y+12,21,color,true);
+    const detail=max ? ui.peak(peak)+(index?time(max):num(max)+ui.count) : ui.noData;
     label(detail,954,y+12,18,white,true,'right');
     for(let d=0;d<7;d++){
       const yy=y+64+29*d;
-      label(weekdays[d],40,yy+13,17,white,true);
+      label(weekdays[d],ui.en?32:40,yy+13,ui.en?15:17,white,true);
       for(let h=0;h<24;h++){
         const x=76+h*37;
         if(d===0)label(h,x+16,y+48,16,dim,true,'center');
@@ -471,5 +479,5 @@ function heatmap(card,{box,label,panel}){
       }
     }
   });
-  label('各マスは曜日・時間帯ごとの合計です。色が明るいほど活動が多い時間帯です。',32,734,17,dim);
+  label(ui.heatHint,32,734,17,dim);
 }

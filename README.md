@@ -6,7 +6,7 @@
 
 <p align="center">日本語 · <a href="README.en.md" lang="en">English</a></p>
 
-<p align="center">Fluxer の投稿数や通話時間を、サーバーと個人ごとに集計する日本語の統計 Bot</p>
+<p align="center">Fluxer の投稿数や通話時間を、サーバーと個人ごとに集計する日本語・英語対応の統計 Bot</p>
 
 <p align="center">
   <strong><a href="https://fluxer.com/oauth2/authorize?client_id=1583086167631335425&amp;scope=bot&amp;permissions=52288">Flusta をサーバーに招待</a></strong> ·
@@ -15,6 +15,8 @@
 </p>
 
 `fs!stats` を送ると、過去14日間の投稿・通話の推移とランキングが1枚の画像で届きます。サーバーに招待するだけで使えます。ダウンロードや Bot トークンの発行は不要です。
+
+英語で返信を受け取るには `fs!stats lang en`、日本語に戻すには `fs!stats lang ja` を送ります。設定はサーバーごとに本人だけに適用されます。集計はどちらも日本時間です。
 
 ![サーバー統計のサンプル。日別の投稿数と延べ通話時間、チャンネル別の投稿割合、投稿・通話ランキング](docs/images/server.png)
 

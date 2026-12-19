@@ -80,6 +80,7 @@ Node.js 22.13 以降で `npm ci` を実行してください。以下の操作�
 | --- | --- |
 | `npm test` | 集計・画像生成・通信処理をテスト |
 | `npm run demo` → `dist/demo/` | デモ画像の生成 |
+| `npm run demo -- --en` → `dist/demo/en/` | 英語版デモ画像の生成 |
 | `npm run icons` → `dist/icons/` | [アイコン](../src/icons.js)を SVG と PNG に書き出す |
 | `npm run package:pi` → `dist/` | 運用者用の `fluxer-stat-pi.tar.gz` を作成 |
 

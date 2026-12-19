@@ -8,41 +8,47 @@ const updated=new Intl.DateTimeFormat('ja-JP',{
   hour:'2-digit',minute:'2-digit',hourCycle:'h23'
 }).format(statSync(new URL('./bot.js',import.meta.url)).mtime);
 
-export function about(page='home',runtime={}) {
+export function about(page='home',runtime={},lang='ja') {
+  const en=lang==='en';
   const embed={color:0x00adef,author:{name:'Flusta',icon_url:runtime.icon}};
   if(page==='home'){
     const seconds=Math.floor(process.uptime());
     const uptime=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
       .map(n=>String(n).padStart(2,'0')).join(':');
     const server=process.env.FLUSTA_SERVER?.trim() ||
-      (process.platform==='linux' && process.arch==='arm64'?'Linux ARM64':'未設定');
+      (process.platform==='linux' && process.arch==='arm64'?'Linux ARM64':en?'Not set':'未設定');
     const region=process.env.FLUSTA_REGION?.trim();
-    embed.description='Fluxerのサーバーでの投稿数や通話時間などを簡単に閲覧できる統計Botです。\n\n**📖 使い方　🔒 プライバシーポリシー**';
+    embed.description=en?'Flusta tracks messages and voice activity on your Fluxer server.\n\n**📖 Help   🔒 Privacy policy**':'Fluxerのサーバーでの投稿数や通話時間などを簡単に閲覧できる統計Botです。\n\n**📖 使い方　🔒 プライバシーポリシー**';
     embed.fields=[
       {name:'Version',value:'v'+pkg.version,inline:true},
       {name:'Server',value:(server+(region?'\n('+region+')':'')).slice(0,1024),inline:true},
-      {name:'稼働時間',value:uptime,inline:true},
-      {name:'最終更新日時',value:updated+' (JST)',inline:false}
+      {name:en?'Uptime':'稼働時間',value:uptime,inline:true},
+      {name:en?'Last updated':'最終更新日時',value:updated+' (JST)',inline:false}
     ];
-    const ping=runtime.pingMs==null?'計測中':runtime.pingMs+' ms';
+    const ping=runtime.pingMs==null?(en?'Measuring':'計測中'):runtime.pingMs+' ms';
     embed.footer={text:`Ping ${ping}, ${Math.round(process.memoryUsage().heapUsed/1048576)} MB heap`};
     embed.timestamp=new Date().toISOString();
   }else{
     if(page==='usage'){
-      embed.title='使い方';
-      embed.description='`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!stats help` コマンド一覧\n\n標準は過去14日間（日本時間）。1〜90日で指定できます。\n例　`fs!stats me 30`';
+      embed.title=en?'Help':'使い方';
+      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!stats help` Commands\n`fs!stats lang ja` Switch to Japanese\n\nReports cover 14 days by default (JST). Choose 1–90 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!stats help` コマンド一覧\n`fs!stats lang en` Switch to English\n\n標準は過去14日間（日本時間）。1〜90日で指定できます。\n例　`fs!stats me 30`';
     }else{
-      embed.title='プライバシーポリシー';
-      embed.fields=[
+      embed.title=en?'Privacy policy':'プライバシーポリシー';
+      embed.fields=en?[
+        {name:'Data collection',value:`Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
+        {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access.'},
+        {name:'Your settings',value:'`fs!stats optout` Stop collection and hide your reports and rankings.\n`fs!stats hidden` Count activity but hide your reports and rankings.\n`fs!stats optin` Count activity and publish retained statistics.\n`fs!stats privacy` Check your settings.'},
+        {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. Posted images remain in chat. New activity does not count toward server totals.'}
+      ]:[
         {name:'集計と保存',value:`統計の表示に使うサーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
         {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。'},
         {name:'集計と公開の設定',value:'`fs!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!stats privacy` 現在の設定を確認します。'},
-        {name:'停止後の扱い',value:'設定と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
+        {name:'停止後の扱い',value:'公開設定・言語設定と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
       ];
     }
-    embed.footer={text:'📖 使い方　🔒 プライバシーポリシー　•　同じ絵文字でもう一度押すと概要へ'};
+    embed.footer={text:en?'📖 Help   🔒 Privacy policy   •   Select the same reaction again to go back':'📖 使い方　🔒 プライバシーポリシー　•　同じ絵文字でもう一度押すと概要へ'};
   }
-  return {view:'about',page,embed};
+  return {view:'about',page,lang,embed};
 }
 
 function creationDate(id, now) {
@@ -54,8 +60,18 @@ function creationDate(id, now) {
 export function command(stats, message, now, meta = {},runtime) {
   const args = message.content.trim().toLowerCase().split(/\s+/).slice(1);
   const guild = message.guild_id;
+  const id=message.author.id;
+  if(args[0]==='lang' && args.length===2)stats.setLanguage(guild,id,args[1]);
+  const lang=stats.language(guild,id);
+  const reply=buildReport(stats,message,now,meta,runtime,args,lang);
+  return {...reply,lang};
+}
+
+function buildReport(stats,message,now,meta,runtime,args,lang) {
+  const guild=message.guild_id;
+  if(args[0]==='lang')return {view:'language',invalid:args.length>2 || (args.length===2 && !['ja','en'].includes(args[1]))};
   if(['about','info'].includes(args[0]) && (args.length===1 ||
-      (args.length===2 && ['usage','data','privacy'].includes(args[1])))) return about(args[1]==='data'?'privacy':args[1],runtime);
+      (args.length===2 && ['usage','data','privacy'].includes(args[1])))) return about(args[1]==='data'?'privacy':args[1],runtime,lang);
   if(args.length===1 && ['optout','optin','hidden','privacy'].includes(args[0])){
     const id=message.author.id;
     if(args[0]!=='privacy')stats.setPrivacy(guild,id,args[0],now);
@@ -78,7 +94,7 @@ export function command(stats, message, now, meta = {},runtime) {
     return stats.report(guild,now,days,view,uid,namedIds)
       .map(row=>({...row,name:meta.channels.get(row.id)}));
   }
-  const base = { days, end, guild, server:meta.name || 'サーバー統計' };
+  const base = { days, end, guild, server:meta.name || (lang==='en'?'Server stats':'サーバー統計') };
   if(target==='heatmap')return {...base,view:'heatmap',cells:query('heatmap')};
   const memberRow=row=>{
     const profile=meta.users?.get(row.id);
@@ -173,9 +189,9 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
     else if (/^!stats(?:\s|$)/i.test(content)) return;
     if (/^!stats(?:\s|$)/i.test(content)) {
       if (reports.size && !reports.has(channel)) return;
-      if (now < cooldown.get(channel) && !/^!stats\s+(optout|optin|hidden|privacy)\s*$/i.test(content)) return;
+      if (now < cooldown.get(channel) && !/^!stats\s+(optout|optin|hidden|privacy|lang(?:\s+(?:en|ja))?)\s*$/i.test(content)) return;
       for (const [id, until] of cooldown) if (until <= now) cooldown.delete(id);
-      cooldown.set(channel, now + 2000);
+      if(!/^!stats\s+lang(?:\s|$)/i.test(content))cooldown.set(channel, now + 2000);
       return command(stats, { ...d, content }, now, meta,runtime);
     }
     stats.message(guild,author.id,channel,now);

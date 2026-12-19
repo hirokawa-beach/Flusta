@@ -5,20 +5,24 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { drawIcon } from '../src/icons.js';
 
-const output = new URL('../dist/demo/', import.meta.url);
+const en=process.argv.includes('--en');
+const output = new URL(en?'../dist/demo/en/':'../dist/demo/', import.meta.url);
 mkdirSync(output, {recursive:true});
 const stats = new Stats();
 const handle = createHandler(stats);
 const now = Date.parse('2026-12-17T20:00:00+09:00');
-const channels=['雑談','開発','写真','質問','進捗報告','イベント','お知らせ'];
+const channels=en?['general','dev','photos','questions','updates','events','news']:
+  ['雑談','開発','写真','質問','進捗報告','イベント','お知らせ'];
 const guild='1350000000000000000';
-handle('GUILD_CREATE',{id:guild,member_count:128,properties:{name:'こもれび広場'},channels:[
-  ...channels.map((name,i)=>({id:String(10+i),name})), {id:'20',name:'作業通話'}]},now-60*86400000);
-const author={id:'1360000000000000000',username:'sample_mugi',global_name:'むぎ'};
+handle('GUILD_CREATE',{id:guild,member_count:128,properties:{name:en?'Maple Grove':'こもれび広場'},channels:[
+  ...channels.map((name,i)=>({id:String(10+i),name})), {id:'20',name:en?'Study room':'作業通話'}]},now-60*86400000);
+const author={id:'1360000000000000000',username:'sample_mugi',global_name:en?'Mugi':'むぎ'};
 const message = { guild_id:guild, channel_id: '10', author,member:{joined_at:'2026-07-15T10:00:00+09:00'} };
 let seed=12345;
 function random(){ seed=seed*16807%2147483647; return seed/2147483647; }
-const users=[author,...['sora','あおば','minato','千鳥','ゆう','Haruka','とき','ひなた'].map((username,i)=>({id:String(101+i),username}))];
+const names=en?['Sora','Aoba','Minato','Chidori','Yu','Haruka','Toki','Hinata']:
+  ['sora','あおば','minato','千鳥','ゆう','Haruka','とき','ひなた'];
+const users=[author,...names.map((username,i)=>({id:String(101+i),username}))];
 for (let i = 0; i < 60; i++) {
   const time = now - (59-i)*86400000;
   if(i%3===0) handle('GUILD_MEMBER_ADD',{guild_id:guild},time);
@@ -50,10 +54,11 @@ users.slice(0,-1).forEach((user,i)=>{
   drawIcon(ctx,['chart','calls','pulse','mic','ring','message','bars','hash'][i],12,12,40,'#fff');
   avatars.set(user.id,canvas);
 });
-for (const [i, target] of ['server','top','daily','me','me daily','help','heatmap','voice','channels'].entries()) {
+if(en)handle('MESSAGE_CREATE',{...message,content:'fs!stats lang en'},now);
+for (const [i, target] of ['server','top','daily','me','me daily','help','heatmap','voice','channels','privacy','lang'].entries()) {
   const card=handle('MESSAGE_CREATE',{...message,content:'fs!stats '+target}, now+i*3000);
   const filename='demo-'+target.replace(' ','-')+'.png';
   writeFileSync(new URL(filename,output),render(card,undefined,avatars));
-  console.log('dist/demo/'+filename);
+  console.log((en?'dist/demo/en/':'dist/demo/')+filename);
 }
 stats.db.close();

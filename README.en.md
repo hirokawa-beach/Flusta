@@ -16,13 +16,13 @@
 
 Send `fs!stats` to see the last 14 days of messages, voice activity and rankings in one image. You can invite Flusta without downloading anything or creating a bot token.
 
-**Flusta currently replies in Japanese.** The [English command guide](docs/usage.en.md#reading-a-report) explains the labels on the charts. All dates and times use Japan Standard Time (JST, UTC+9).
+**Send `fs!stats lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!stats lang ja` to return to Japanese, the default. All reports use Japan Standard Time (JST, UTC+9).
 
-![Server report showing daily messages, voice hours, channel shares and member rankings](docs/images/server.png)
+![Server report showing daily messages, voice hours, channel shares and member rankings](docs/images/en/server.png)
 
 | Member report · `fs!stats me` | Activity by weekday and hour · `fs!stats heatmap` |
 | --- | --- |
-| ![A member’s active days, rankings and trends](docs/images/member.png) | ![Message and voice activity heatmaps](docs/images/heatmap.png) |
+| ![A member’s active days, rankings and trends](docs/images/en/member.png) | ![Message and voice activity heatmaps](docs/images/en/heatmap.png) |
 
 The examples use fictional members and sample data.
 
@@ -35,7 +35,7 @@ You need the **Manage Community** permission. See [Fluxer’s guide to adding bo
 
 1. Open [Invite Flusta](https://fluxer.com/oauth2/authorize?client_id=1583086167631335425&scope=bot&permissions=52288) and choose your server.
 2. Review the permissions to view channels, send messages, attach files, embed links and add reactions. Flusta does not need Administrator.
-3. Send `fs!stats help` in a channel where Flusta can reply.
+3. Send `fs!stats lang en` in a channel where Flusta can reply, then try `fs!stats help`.
 
 Flusta starts counting events after it joins. An empty first report is normal. Let members know [what Flusta records and how to opt out](#data-and-privacy).
 

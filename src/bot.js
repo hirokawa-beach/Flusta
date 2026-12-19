@@ -59,7 +59,7 @@ async function main() {
             queue = queue.then(() => current() && (reply.embed ? reply : prepareCard(endpoints,token,reply)))
               .then(payload => payload && current() && send(endpoints.api, token, data.channel_id, data.id, payload,fetch,current))
               .then(id=>{
-                if(id && reply.view==='about')menu.open(endpoints.api,data.channel_id,id,data.author.id,reply.page)
+                if(id && reply.view==='about')menu.open(endpoints.api,data.channel_id,id,data.author.id,reply.page,reply.lang)
                   .catch(error=>console.warn(error.message));
               })
               .catch(error => console.error(error.message)).finally(() => queued--);

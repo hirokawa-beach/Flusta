@@ -1,7 +1,7 @@
 {
   "name": "fluxer-stat",
   "version": "1.0.2",
-  "description": "Flusta — Fluxerの投稿数や通話時間を集計して日本語の統計画像を返すBot",
+  "description": "Flusta — Fluxerの投稿数や通話時間を集計して日本語・英語の統計画像を返すBot",
   "private": true,
   "type": "module",
   "engines": {
