@@ -64,6 +64,10 @@ export function command(stats, message, now, meta = {},runtime) {
   if(args[0]==='lang' && args.length===2)stats.setLanguage(guild,id,args[1]);
   const lang=stats.language(guild,id);
   const reply=buildReport(stats,message,now,meta,runtime,args,lang);
+  if((reply.view==='privacy' && !reply.blocked) || (reply.view==='timezone' && !reply.server)){
+    reply.direct=true;
+    reply.guildName=meta.name||guild;
+  }
   return {...reply,lang};
 }
 
@@ -88,7 +92,7 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
       guildZone:stats.zone?.(guild)??'Asia/Tokyo',
       followsServer:!server && !!stats.setZone && !stats.setting?.(guild,requester)?.zone};
     if(!input && stats.setZone && (!server || canManage())){
-      result.picker=zonePicker(result,lang,async zone=>{
+      result.picker=zonePicker({...result,guildName:meta.name||guild},lang,async zone=>{
         if(server && !canManage())return false;
         if(!zone)throw Error('Unknown time zone');
         stats.setZone(guild,key,zone);

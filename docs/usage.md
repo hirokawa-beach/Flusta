@@ -2,6 +2,10 @@
 
 [README に戻る](../README.md) · [導入と運用](setup.md) · [English](usage.en.md)
 
+## 個人設定の返信先
+
+`fs!stats privacy`、`hidden`、`optout`、`optin` と個人の `fs!stats tz` の結果は本人のDMに届きます。設定メニューもDMで操作します。**入力したコマンドはチャンネルに残ります。** 都市名を公開したくない場合は `fs!stats tz` だけを送ってください。DMの送信に失敗しても設定内容はチャンネルに投稿しません。直接指定で変更済みの設定は維持されます。サーバーの時間帯と統計画像は通常どおりチャンネルに表示されます。
+
 ## 返信言語
 
 `fs!stats lang en` で英語、`fs!stats lang ja` で日本語（初期設定）に切り替えます。`fs!stats lang` で現在の設定を確認できます。

@@ -6,6 +6,10 @@ Send **`fs!stats lang en`** for English replies. Use `fs!stats lang` to check yo
 
 Flusta saves your English preference with your user and server IDs until you switch back. The setting only affects replies to your commands in that server, including reports about other members. Names and the reporting time zone stay the same. Existing messages keep their original language.
 
+## Private replies
+
+Flusta sends the results of `fs!stats privacy`, `hidden`, `optout`, `optin` and personal `fs!stats tz` commands to your DMs. **Your original command stays visible in the channel.** Use `fs!stats tz` without a city to choose privately in DMs. If delivery fails, your settings stay private and any changes already made remain in effect. Server time zone settings and report images still appear in the channel.
+
 ## Time zones
 
 The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Server (`MANAGE_GUILD`) can change or reset the server time zone. Your personal time zone follows each server by default. Choosing a city overrides that setting for this server only. Use `fs!stats tz reset` to follow the server again.

@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Stats } from './stats.js';
 import { createHandler } from './commands.js';
-import { aboutMenu, connect, discover, prepareCard, send } from './gateway.js';
+import { aboutMenu, connect, deliver, discover, prepareCard } from './gateway.js';
 
 const env = process.env;
 const token = env.FLUXER_TOKEN?.trim().replace(/^Bot\s+/i, '');
@@ -98,8 +98,8 @@ async function main() {
                 if(!current())return;
                 if(key)images.set(key,payload);
               }
-              const id=await send(endpoints.api,token,data.channel_id,data.id,payload,fetch,current);
-              if(id && reply.picker)menu.openZone(endpoints.api,data.channel_id,id,data.author.id,reply.picker)
+              const {id,channel}=await deliver(endpoints.api,token,data,reply,payload,fetch,current);
+              if(id && reply.picker)menu.openZone(endpoints.api,channel,id,data.author.id,reply.picker)
                 .catch(error=>console.warn(error.message));
               if(id && reply.view==='about')await menu.open(endpoints.api,data.channel_id,id,data.author.id,reply.page,reply.lang,reply.zone);
             });

@@ -98,8 +98,16 @@ const labels = {
   language: ['表示言語', 'Language'],
   languageStatus: ['このサーバーでの返信言語は日本語です', 'Your reply language on this server is English'],
   invalid: ['言語は ja または en を指定してください', 'Choose ja or en'],
-  languageHint: ['日本語   fs!stats lang ja      •      English   fs!stats lang en', 'English   fs!stats lang en      •      Japanese   fs!stats lang ja'],
-  switchLang: ['English   fs!stats lang en', '日本語   fs!stats lang ja']
+  languageHint: ['To switch to English, use fs!stats lang en', '日本語にするには、fs!stats lang ja'],
+  tools: ['言語・Bot情報','Language & bot info'],
+  switchLang: ['英語に切り替え', 'Switch to Japanese'],
+  botInfo: ['Flustaについて','About Flusta'],
+  policy: ['プライバシーポリシー','Privacy policy'],
+  zoneMenu: ['個人の時間帯（DM）','Personal zone (DM)'],
+  follow: ['サーバーに連動（DM）','Follow server (DM)'],
+  guildMenu: ['サーバーの時間帯','Server time zone'],
+  resetGuild: ['時間帯を既定値に戻す','Reset server zone'],
+  dmNote: ['DM表記のある項目も、入力したコマンドはチャンネルに残ります','Commands stay visible in the channel, even when replies go to DM.']
 };
 
 function makeLocale(en) {

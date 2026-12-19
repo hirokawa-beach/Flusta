@@ -5,10 +5,59 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { Stats, dayOf } from '../src/stats.js';
 import { about, createHandler } from '../src/commands.js';
-import { aboutMenu, connect, send, prepareCard } from '../src/gateway.js';
+import { aboutMenu, connect, deliver, send, prepareCard } from '../src/gateway.js';
 import { render, ticks } from '../src/cards.js';
 import { locale } from '../src/i18n.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+
+test('personal settings use DMs, while server settings and normal reports stay public',async t=>{
+  const {post}=setup(t);
+  const message={id:'9',channel_id:'2',author:{id:'3'}};
+  const api='https://example.org/v1';
+  const request=async(url,opts)=>{
+    if(url===api+'/users/@me/channels'){
+      assert.deepEqual(JSON.parse(opts.body),{recipient_id:'3'});
+      return Response.json({id:'55',type:1});
+    }
+    assert.equal(url,api+'/channels/55/messages');
+    const body=JSON.parse(opts.body instanceof FormData?opts.body.get('payload_json'):opts.body);
+    assert.ok(!body.message_reference);
+    return Response.json({id:'77'});
+  };
+  let time=now;
+  for(const name of ['privacy','hidden','optout','optin','tz','tz reset','tz Europe/London']){
+    const reply=post('fs!stats '+name,{},time+=3000);
+    assert.equal(reply.direct,true);
+    const delivered=await deliver(api,'test',message,reply,render(reply),request);
+    assert.equal(delivered.channel,'55');
+  }
+  const delivered=await deliver(api,'test',message,{direct:true},{embed:{title:'Private'}},request);
+  assert.deepEqual(delivered,{channel:'55',id:'77'});
+  for(const name of ['tz server','help','me','lang','about privacy']){
+    assert.ok(!post('fs!stats '+name,{},time+=3000).direct);
+  }
+  assert.match(locale('ja').languageHint,/To switch to English.*fs!stats lang en/);
+  assert.match(locale('en').languageHint,/日本語にするには、fs!stats lang ja/);
+});
+
+test('failed DM creation or delivery never forwards personal data or opens a public menu',async()=>{
+  for(const failOpen of [true,false]){
+    const notices=[];
+    const result=await deliver('https://example.org/v1','test',{id:'9',channel_id:'2',author:{id:'3'}},
+      {direct:true,lang:'en'},{embed:{title:'SECRET'}},async(url,opts)=>{
+        if(url.endsWith('/@me/channels')&&!failOpen)return Response.json({id:'55',type:1});
+        if(url.endsWith('/2/messages')){
+          notices.push(opts.body);
+          return Response.json({id:'88'});
+        }
+        return new Response(null,{status:403});
+      });
+    assert.equal(result.id,undefined);
+    assert.equal(notices.length,1);
+    assert.doesNotMatch(notices[0],/SECRET/);
+    assert.match(notices[0],/DM/);
+  }
+});
 
 test('返信言語は実行者とサーバー別に保持し、再起動後も復元する',t=>{
   const dir=mkdtempSync(join(tmpdir(),'flusta-lang-'));

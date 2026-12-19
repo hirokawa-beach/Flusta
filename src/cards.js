@@ -28,7 +28,7 @@ export function render(card, avatar, avatars=new Map()) {
   const ui=locale(card.lang);
   const {time}=ui;
   const titles={top:ui.postsRank,voice:ui.voiceRank,channels:ui.channelRank,language:ui.language,timezone:ui.timezone};
-  const height=card.rows ? 214+Math.max(1,card.rows.length)*56 : view==='help'?578:(view==='privacy'||view==='language'||view==='timezone')?220:view==='heatmap'?760:590;
+  const height=card.rows ? 214+Math.max(1,card.rows.length)*56 : view==='help'?774:(view==='privacy'||view==='language'||view==='timezone')?220:view==='heatmap'?760:590;
   const summary=view==='summary';
   const mixed=card.legacy && zoneLabel(card.zone)!=='JST';
   const extra=mixed?48:0;
@@ -150,6 +150,7 @@ export function render(card, avatar, avatars=new Map()) {
   box(tagX,17,Math.ceil(c.measureText(title).width)+50,34,'#303135',9);
   drawIcon(c,symbol,tagX+10,24,20,color);
   centeredText(title,tagX+37,34,17,white);
+  if(card.direct)label(card.guildName,974,34,17,dim,true,'right',475);
   if(span){
     label(span,974,34,17,dim,true,'right');
     drawIcon(c,'date',946-c.measureText(span).width,24,20,blue);
@@ -187,31 +188,31 @@ export function render(card, avatar, avatars=new Map()) {
     panel(24,176,952,390);
     chart(48,194,904,352,true);
   }else if(view==='help'){
-    label(ui.switchLang,625,34,16,white,true,'right');
-    label(ui.about,966,34,17,dim,true,'right');
+    label(ui.dmNote,974,34,15,dim,false,'right',620);
     const groups=[
       ['server',ui.stats,sea,[['',ui.overview],[' me',ui.myActivity],[ui.mention,ui.theirActivity]]],
       ['chart',ui.charts,blue,[[' daily',ui.serverDaily],[' me daily',ui.myDaily],[' heatmap',ui.byHour]]],
       ['bars',ui.rankings,sea,[[' top',ui.posts],[' voice',ui.voiceTime],[' channels',ui.channelRank]]],
-      ['account',ui.privacy,dim,[[' privacy',ui.check],[' optout',ui.optout],[' hidden',ui.hide],[' optin',ui.optin]]]
+      ['list',ui.tools,blue,[[' lang',ui.language],[ui.en?' lang ja':' lang en',ui.switchLang],[' about',ui.botInfo],[' about privacy',ui.policy]]],
+      ['account',ui.privacy+'  ·  DM',sea,[[' privacy',ui.check],[' hidden',ui.hide],[' optout',ui.optout],[' optin',ui.optin]]],
+      ['date',ui.timezone,blue,[[' tz',ui.zoneMenu],[' tz reset',ui.follow],[' tz server',ui.guildMenu],[' tz server reset',ui.resetGuild]]]
     ];
     groups.forEach(([type,heading,tint,rows],i)=>{
-      const x=24+i%2*483,y=72+Math.floor(i/2)*222;
-      panel(x,y,469,208);
+      const x=24+i%2*483,y=70+Math.floor(i/2)*218;
+      panel(x,y,469,204);
       drawIcon(c,type,x+18,y+16,23,tint);
       label(heading,x+51,y+27,19,white,true);
       rows.forEach(([cmd,desc],j)=>{
-        const step=rows.length===4?38:51;
+        const step=rows.length===4?36:48;
         const cy=y+53+(j+0.5)*step;
         box(x+18,cy-step/2,433,1,stroke);
-        label('fs!stats'+cmd,x+20,cy,18,tint,true,'left',211);
-        label(desc,x+234,cy,17,dim,false,'left',220);
+        label('fs!stats'+cmd,x+18,cy,17,tint,true,'left',224);
+        label(desc,x+250,cy,16,dim,false,'left',207);
       });
     });
-    drawIcon(c,'date',31,532,21,blue);
-    label(ui.daysHint,63,542,17,dim);
-    label('fs!stats tz',646,542,17,blue,true);
-    label(ui.example,966,542,17,white,true,'right');
+    drawIcon(c,'date',31,730,21,blue);
+    label(ui.daysHint,63,740,17,dim);
+    label(ui.example,966,740,17,white,true,'right');
   }else{
     const voice=view==='voice', val=row=>voice?row.ms:row.msgs;
     drawIcon(c,'server',29,82,22,dim);

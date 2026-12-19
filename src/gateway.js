@@ -83,9 +83,36 @@ export async function prepareCard({api,media},token,card,request=fetch,{renderer
 
 export async function send(api, token, channel, messageId, payload, request = fetch, current = () => true) {
   if (!messageId) throw Error('返信先のメッセージIDがありません');
+  return postMessage(api,token,channel,messageId,payload,request,current);
+}
+
+export async function deliver(api,token,message,reply,payload,request=fetch,current=()=>true){
+  const channel=message.channel_id;
+  if(!reply.direct)return {channel,id:await send(api,token,channel,message.id,payload,request,current)};
+  if(!current())return {};
+  try{
+    const response=await request(api+'/users/@me/channels',{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
+      headers:{Authorization:'Bot '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({recipient_id:message.author.id})
+    });
+    if(!response.ok){await response.body?.cancel();throw Error('DM HTTP '+response.status);}
+    const dm=await response.json();
+    if(dm.type!==1 || !/^\d+$/.test(dm.id) || dm.id===channel)throw Error('Invalid DM channel');
+    const id=await postMessage(api,token,dm.id,null,payload,request,current);
+    return {channel:dm.id,id};
+  }catch{
+    // Never attach the private response or its menu to a public fallback.
+    const description=reply.lang==='en'?'I couldn’t send a DM. Check your DM settings.':'DMを送信できませんでした。受信設定を確認してください。';
+    await send(api,token,channel,message.id,{embed:{description}},request,current);
+    return {};
+  }
+}
+
+async function postMessage(api,token,channel,messageId,payload,request,current){
   const headers={Authorization:'Bot '+token};
   const reply={
-    message_reference:{type:0,message_id:messageId,channel_id:channel},
+    message_reference:messageId?{type:0,message_id:messageId,channel_id:channel}:undefined,
     allowed_mentions:{parse:[],replied_user:false}
   };
   let body;
