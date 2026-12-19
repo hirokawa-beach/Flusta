@@ -18,10 +18,10 @@ const msg={guild_id:guild,author:{id:user},channel_id:channel};
 test('city clocks show seasonal offsets and fractional hours',()=>{
   const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en');
   const summer=Date.UTC(2026,6,1,12);
-  assert.match(picker.page(0,summer).description,/Tokyo \(UTC\+9\)/);
-  assert.match(picker.page(0,summer).description,/London \(UTC\+1\)/);
-  assert.match(picker.page(0,Date.UTC(2026,0,1)).description,/London \(UTC\+0\)/);
-  assert.match(picker.page(3,summer).description,/Kathmandu \(UTC\+5:45\)/);
+  assert.match(picker.page(7,summer).description,/Tokyo \(UTC\+9\)/);
+  assert.match(picker.page(3,summer).description,/London \(UTC\+1\)/);
+  assert.match(picker.page(3,Date.UTC(2026,0,1)).description,/London \(UTC\+0\)/);
+  assert.match(picker.page(5,summer).description,/Kathmandu \(UTC\+5:45\)/);
 });
 test('city menu restricts selection to the requester and rechecks server ownership',async()=>{
   const writes=[],edits=[];
@@ -33,7 +33,7 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   const info={owner:user};
   const open=async(content,id)=>{
     const reply=command(stats,{...msg,content},Date.UTC(2026,6,1,12),info);
-    assert.match(reply.embed.description,/13:00.*ロンドン/);
+    assert.match(reply.embed.description,/地域を選択/);
     await menu.openZone('https://example.org',channel,id,user,reply.picker);
   };
   const react=(id,name,who=user,event='MESSAGE_REACTION_ADD')=>menu.react(event,{
@@ -42,19 +42,20 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   await open('fs!stats tz','1');
   await react('1','2️⃣','other');
   assert.equal(writes.length,0);
-  await react('1','▶️');
+  await react('1','7️⃣');
   assert.match(edits.at(-1),/ソウル/);
-  await react('1','◀');
-  await Promise.all([react('1','▶️',user,'MESSAGE_REACTION_REMOVE'),react('1','▶️')]);
-  assert.match(edits.at(-1),/東南アジア/);
   await react('1','⏮️');
-  assert.match(edits.at(-1),/よく使う都市/);
-  await react('1','2️⃣');
-  await react('1','1️⃣');
+  assert.match(edits.at(-1),/地域を選択/);
+  await react('1','3️⃣');
+  assert.match(edits.at(-1),/ロンドン/);
+  await react('1','🔴',user,'MESSAGE_REACTION_REMOVE');
+  assert.equal(writes.length,0);
+  await react('1','🔴');
+  await react('1','🔷');
   assert.deepEqual(writes,[[guild,user,'Europe/London']]);
   await open('fs!stats tz server','2');
   info.owner='other';
-  await react('2','1️⃣');
+  await react('2','9️⃣');
   assert.match(edits.at(-1),/所有者/);
   assert.equal(writes.length,1);
 });

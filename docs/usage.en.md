@@ -8,9 +8,7 @@ Flusta saves your English preference with your user and server IDs until you swi
 
 ## Time zones
 
-Each city shows its current UTC offset, including daylight saving time. Adding or removing an arrow reaction moves the page. Use ⏮️ to return to the first page.
-
-On PostgreSQL, `fs!stats tz` lists cities with their local time when the page opens. Use ◀️ ▶️ to browse and react with a number to save. For London, choose 2️⃣ on the first page. Only the requester can use the menu, for five minutes. If your city is missing or reactions are unavailable, enter the zone directly as shown below.
+On PostgreSQL, `fs!stats tz` lists regions from west to east. Pick a number, then react with the symbol beside a city to save. Choose 3️⃣ → 🔴 for London or 9️⃣ on the region list for UTC. ⏮️ returns to the region list. Local times and UTC offsets reflect daylight saving time. Only the requester can use the menu, for five minutes. If your city is missing or reactions are unavailable, enter the zone directly as shown below.
 
 PostgreSQL installations support UTC and IANA zone names. Flusta stores preferences by server and user ID independently of language and privacy settings.
 
