@@ -17,7 +17,7 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
     const server=process.env.FLUSTA_SERVER?.trim() ||
       (process.platform==='linux' && process.arch==='arm64'?'Linux ARM64':en?'Not set':'未設定');
     const region=process.env.FLUSTA_REGION?.trim();
-    embed.description=en?'Flusta tracks messages and voice activity on your Fluxer server.\n\n**📖 Help   🔒 Privacy policy**':'Fluxerのサーバーでの投稿数や通話時間などを簡単に閲覧できる統計Botです。\n\n**📖 使い方　🔒 プライバシーポリシー**';
+    embed.description=en?'Flusta is a statistics bot that lets you view message counts, voice activity, and more on your Fluxer server.\n\n**📖 Help   🔒 Privacy policy**':'Fluxerのサーバーでの投稿数や通話時間などを簡単に閲覧できる統計Botです。\n\n**📖 使い方　🔒 プライバシーポリシー**';
     embed.fields=[
       {name:'Version',value:'v'+pkg.version,inline:true},
       {name:'Server',value:(server+(region?'\n('+region+')':'')).slice(0,1024),inline:true},

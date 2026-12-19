@@ -35,7 +35,7 @@ You need the **Manage Community** permission. See [Fluxer’s guide to adding bo
 
 1. Open [Invite Flusta](https://fluxer.com/oauth2/authorize?client_id=1583086167631335425&scope=bot&permissions=52288) and choose your server.
 2. Review the permissions to view channels, send messages, attach files, embed links and add reactions. Flusta does not need Administrator.
-3. Send `fs!stats lang en` in a channel where Flusta can reply, then try `fs!stats help`.
+3. Send `fs!stats lang en` in a channel where Flusta can reply, then try `fs!stats about`.
 
 Flusta starts counting events after it joins. An empty first report is normal. Let members know [what Flusta records and how to opt out](#data-and-privacy).
 

@@ -21,11 +21,11 @@ The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Serv
 | `fs!stats tz set Europe/London` | Set an IANA time zone or UTC directly (requires permission) |
 | `fs!stats tz reset` | Restore the operator’s default (requires permission) |
 
-The menu appears in the channel and only the requester can use it for five minutes. Select a region number, then a city symbol to save. Choose 3️⃣ → 🔴 for London, 9️⃣ for UTC or ⏮️ to return to the regions. Grouped cities use the first city’s rules.
+The menu appears in the channel. Only the person who opened it can use it, and it expires after five minutes. Select a region number, then a city symbol to save your choice.
 
 When clocks fall back, the heatmap combines both occurrences of the repeated hour.
 
-Some earlier records use Japan Standard Time (JST). Reports include a note when those records use a different time zone from the server.
+Flusta uses Japan Standard Time (JST) for records collected in v1.0.2 and earlier. If the server uses a different time zone, a note appears at the bottom of the report image.
 
 ## Commands
 
@@ -69,14 +69,13 @@ The overview is a 1920 × 1080 PNG. These labels appear on the Japanese cards.
 | 通話参加回数 / 画面共有時間 | Voice sessions joined / time spent sharing a screen |
 | 連続アクティブ | Consecutive active days ending today |
 | 前期比 | Change from the preceding period of equal length |
-| 首位差 / 同率首位 | Gap between first and second place / tie for first place |
 | その他 / 記録なし | Other / no recorded activity |
 
 **Channel shares.** The donut chart shows the five busiest named channels and groups the rest under その他. If a name is unavailable, the channel still contributes to totals but cannot appear in rankings or as a top channel. A valid numeric channel name can appear. Flusta does not classify message content.
 
-**Comparisons.** Flusta needs records dating back to at least the first day of the previous period. It omits percentages when the previous value was zero. It does not adjust for downtime. Tied members share a rank. ▲ means up, ▼ means down, 新 means no previous record and a dash means unchanged.
+**Comparisons.** Flusta compares activity and rankings with the preceding period of the same length. For reports covering up to 90 days, comparisons require server records dating back to at least the first day of the previous period. Flusta omits percentages when the previous value was zero and does not adjust for downtime.
 
-**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps use observed server totals for each weekday and hour. Flusta does not reconstruct them from daily totals or display individual heatmaps.
+**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps group observed server activity by weekday and hour in the server’s time zone. Flusta does not reconstruct them from daily totals.
 
 **Profiles.** Flusta derives account and server creation dates from Fluxer IDs. A missing join date appears as a dash. A missing username falls back to the user ID, and a missing avatar falls back to an initial.
 

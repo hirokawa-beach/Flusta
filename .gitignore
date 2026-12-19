@@ -6,6 +6,10 @@
 *.key
 .npmrc
 
+# Local Raspberry Pi guides
+/docs/raspberry-pi.md
+/docs/raspberry-pi.en.md
+
 # Runtime data and generated files
 data/
 *.db
