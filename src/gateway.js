@@ -177,14 +177,27 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       if(!s || s.channel!==d.channel_id || s.user!==d.user_id || d.emoji?.id)return;
       if(s.picker){
         const button=zoneButtons.findIndex(e=>e.replaceAll('️','')===d.emoji?.name?.replaceAll('️',''));
-        if(button<0 || s.busy || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
-        if(button<5 && event!=='MESSAGE_REACTION_ADD')return;
+        if(button<0 || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
+        // Both adding and removing an arrow count as a press. Coalesce taps during PATCH.
+        if(button>=5){
+          s.target=s.picker.navigate(s.target??s.index,button);
+          if(s.busy)return;
+          s.busy=true;
+          try{
+            while(s.target!==s.index && sessions.has(d.message_id)){
+              const target=s.target;
+              await update(s.url,s.picker.page(target));
+              s.index=target;
+            }
+          }finally{s.busy=false;s.target=undefined;}
+          return;
+        }
+        if(s.busy || event!=='MESSAGE_REACTION_ADD')return;
         s.busy=true;
         try{
           const next=await s.picker.select(s.index,button);
-          if(next.embed)sessions.delete(d.message_id);
-          await update(s.url,next.embed??s.picker.page(next.index));
-          s.index=next.index;
+          sessions.delete(d.message_id);
+          await update(s.url,next.embed);
         }finally{s.busy=false;}
         return;
       }

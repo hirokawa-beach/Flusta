@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {Stats} from '../src/stats.js';
 import {PostgresStats} from '../src/postgres.js';
 import {migrate} from '../src/migrate.js';
-import {localDay} from '../src/zones.js';
+import {localDay,zonePicker} from '../src/zones.js';
 import {command,createHandler} from '../src/commands.js';
 import {ImageCache,Renderer,GuildJobs} from '../src/jobs.js';
 import {prepareCard,aboutMenu} from '../src/gateway.js';
@@ -15,6 +15,14 @@ import {prepareCard,aboutMenu} from '../src/gateway.js';
 const guild='1583086167631335425',user='1583086167631335426',channel='1583086167631335427';
 const meta={name:'demo',owner:user,channels:new Map([[channel,'general']])};
 const msg={guild_id:guild,author:{id:user},channel_id:channel};
+test('city clocks show seasonal offsets and fractional hours',()=>{
+  const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en');
+  const summer=Date.UTC(2026,6,1,12);
+  assert.match(picker.page(0,summer).description,/Tokyo \(UTC\+9\)/);
+  assert.match(picker.page(0,summer).description,/London \(UTC\+1\)/);
+  assert.match(picker.page(0,Date.UTC(2026,0,1)).description,/London \(UTC\+0\)/);
+  assert.match(picker.page(3,summer).description,/Kathmandu \(UTC\+5:45\)/);
+});
 test('city menu restricts selection to the requester and rechecks server ownership',async()=>{
   const writes=[],edits=[];
   const stats={language:()=> 'ja',setZone:(...args)=>writes.push(args),drain:async()=>{}};
@@ -28,7 +36,7 @@ test('city menu restricts selection to the requester and rechecks server ownersh
     assert.match(reply.embed.description,/13:00.*ロンドン/);
     await menu.openZone('https://example.org',channel,id,user,reply.picker);
   };
-  const react=(id,name,who=user)=>menu.react('MESSAGE_REACTION_ADD',{
+  const react=(id,name,who=user,event='MESSAGE_REACTION_ADD')=>menu.react(event,{
     message_id:id,user_id:who,channel_id:channel,emoji:{name}
   });
   await open('fs!stats tz','1');
@@ -37,6 +45,10 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   await react('1','▶️');
   assert.match(edits.at(-1),/ソウル/);
   await react('1','◀');
+  await Promise.all([react('1','▶️',user,'MESSAGE_REACTION_REMOVE'),react('1','▶️')]);
+  assert.match(edits.at(-1),/東南アジア/);
+  await react('1','⏮️');
+  assert.match(edits.at(-1),/よく使う都市/);
   await react('1','2️⃣');
   await react('1','1️⃣');
   assert.deepEqual(writes,[[guild,user,'Europe/London']]);
