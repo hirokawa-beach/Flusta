@@ -1,0 +1,26 @@
+# Local configuration and credentials
+*.env
+*.env.*
+!/.env.example
+*.pem
+*.key
+.npmrc
+
+# Runtime data and generated files
+data/
+*.db
+*.db-*
+*.sqlite*
+node_modules/
+*.log
+demo-*.png
+*.tar.gz
+*.zip
+dist/
+coverage/
+/icons/
+/icon-preview/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

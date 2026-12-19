@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.service text eol=lf
+*.js text eol=lf
+*.md text eol=lf
+*.png binary
+*.ttf binary

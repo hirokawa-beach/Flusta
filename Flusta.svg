@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" width="1254" height="1254" role="img" aria-labelledby="title">
+  <title id="title">Flusta — Statistics Bot</title>
+  <rect width="1254" height="1254" fill="#4641D9"/>
+  <path fill="#E3E2FF" d="
+    M 635 283
+    H 736
+    A 70 70 0 0 1 736 423
+    H 635
+    C 570 423 530 471 522 535
+    H 633
+    A 62 62 0 0 1 633 659
+    H 502
+    L 466 875
+    V 884
+    H 507
+    V 804
+    A 62.5 62.5 0 0 1 632 804
+    V 884
+    H 654
+    V 730
+    A 62.5 62.5 0 0 1 779 730
+    V 884
+    H 801
+    V 624
+    A 65.5 65.5 0 0 1 932 624
+    V 868
+    C 932 922 887 966 833 966
+    H 425
+    C 369 966 332 922 339 872
+    L 370 660
+    H 351
+    A 62.5 62.5 0 0 1 351 535
+    H 386
+    V 520
+    C 386 389 496 283 635 283
+    Z"/>
+</svg>

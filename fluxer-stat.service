@@ -1,0 +1,26 @@
+[Unit]
+Description=Fluxer Stat
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+DynamicUser=yes
+StateDirectory=fluxer-stat
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/fluxer-stat
+# DynamicUser may have no home directory. fonts.js registers bundled fonts.
+Environment=DISABLE_SYSTEM_FONTS_LOAD=1
+EnvironmentFile=/etc/fluxer-stat.env
+ExecStart=/opt/fluxer-stat/node /opt/fluxer-stat/bot.js
+Restart=on-failure
+RestartSec=15
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

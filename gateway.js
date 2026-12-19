@@ -1,0 +1,237 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { loadImage } from '@napi-rs/canvas';
+import { render } from './cards.js';
+import { about } from './commands.js';
+
+export async function discover(origin) {
+  const url = new URL('/.well-known/fluxer', origin);
+  if (url.protocol !== 'https:') throw Error('HTTPS の接続先を指定してください。');
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw Error('Discovery HTTP ' + response.status);
+  const { endpoints } = await response.json();
+  const gateway = new URL(endpoints.gateway);
+  const api = new URL(endpoints.api_public);
+  if (api.protocol !== 'https:' || gateway.protocol !== 'wss:') throw Error('接続先の形式が不正です。');
+  gateway.searchParams.set('v', '1');
+  gateway.searchParams.set('encoding', 'json');
+  gateway.searchParams.delete('compress');
+  return { gateway, api: api.href.replace(/\/$/, '') + '/v1', media:endpoints.media };
+}
+
+export async function prepareCard({api,media},token,card,request=fetch) {
+  // Resolve missing names after a restart, without storing member profiles on disk.
+  async function member(id) {
+    if (!/^\d+$/.test(id)) return;
+    const response=await request(`${api}/guilds/${card.guild}/members/${id}`,{
+      headers:{Authorization:'Bot '+token},redirect:'error',signal:AbortSignal.timeout(2200)
+    });
+    if (!response.ok) { await response.body?.cancel(); return; }
+    const m=await response.json();
+    return {name:m.nick || m.user.global_name || m.user.username,username:m.user.username,avatar:m.user.avatar,joined:m.joined_at};
+  }
+  if (card.uid && (!card.name || (card.view==='summary' && !card.joined))) {
+    const info=await member(card.uid).catch(()=>null);
+    if(info) {
+      card.name ||= info.name;
+      card.username ||= info.username;
+      card.avatar ??= info.avatar;
+      card.joined ||= info.joined;
+    }
+  }
+  async function picture(path,hash) {
+    if (!media?.startsWith('https://') || !/^[a-zA-Z0-9_-]+$/.test(hash||'')) return;
+    try {
+      const response=await request(`${media.replace(/\/$/,'')}/${path}/${hash}.png?size=128`,
+        {redirect:'error',signal:AbortSignal.timeout(2500)});
+      if (response.ok && response.headers.get('content-type')?.startsWith('image/png')) {
+        const bytes=Buffer.from(await response.arrayBuffer());
+        if (bytes.length<1048576 && bytes.subarray(1,4).toString()==='PNG') return await loadImage(bytes);
+      } else await response.body?.cancel();
+    } catch { /* Fall back to the initial on the card. */ }
+  }
+  const header=card.uid ? picture('avatars/'+card.uid,card.avatar) : picture('icons/'+card.guild,card.icon);
+  const people=card.uid || card.view==='channels' ? [] :
+    card.rows ?? [...(card.leaders??[]),...(card.voiceLeaders??[])];
+  // Both lists may include the same user. Share images only within this reply.
+  const avatars=new Map();
+  const ids=[...new Set(people.map(row=>row.id))];
+  for(let i=0;i<ids.length;i+=3){
+    await Promise.all(ids.slice(i,i+3).map(async id=>{
+      const rows=people.filter(row=>row.id===id);
+      const profile=rows[0];
+      if(!profile.name || profile.avatar===undefined){
+        const info=await member(id).catch(()=>null);
+        if(info) for(const row of rows){
+          row.name ||= info.name;
+          row.avatar ??= info.avatar;
+        }
+      }
+      const image=await picture('avatars/'+id,profile.avatar);
+      if(image) avatars.set(id,image);
+    }));
+  }
+  return render(card,await header,avatars);
+}
+
+export async function send(api, token, channel, messageId, payload, request = fetch, current = () => true) {
+  if (!messageId) throw Error('返信先のメッセージIDがありません');
+  const headers={Authorization:'Bot '+token};
+  const reply={
+    message_reference:{type:0,message_id:messageId,channel_id:channel},
+    allowed_mentions:{parse:[],replied_user:false}
+  };
+  let body;
+  if(payload.embed){
+    headers['Content-Type']='application/json';
+    body=JSON.stringify({...reply,embeds:[payload.embed]});
+  }else{
+    const filename='fluxer-stat.png';
+    body=new FormData();
+    body.set('payload_json',JSON.stringify({...reply,attachments:[{id:0,filename}]}));
+    body.set('files[0]',new Blob([payload],{type:'image/png'}),filename);
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if(!current())return;
+    const response = await request(`${api}/channels/${channel}/messages`, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers, body
+    });
+    if (response.ok) {
+      if(payload.embed) return (await response.json()).id;
+      await response.body?.cancel();
+      return;
+    }
+    if (response.status !== 429 || attempt === 2) throw Error('返信 HTTP ' + response.status);
+    const limit = await response.json();
+    await sleep(Math.ceil(1000 * (Number(limit.retry_after) || 1)));
+  }
+}
+
+export function aboutMenu(token, request=fetch,runtime={}) {
+  const sessions=new Map();
+  const buttons=new Map([['📖','usage'],['🔒','privacy']]);
+  async function update(url,embed) {
+    const response=await request(url,{
+      method:embed?'PATCH':'PUT',redirect:'error',signal:AbortSignal.timeout(6000),
+      headers:{Authorization:'Bot '+token,...(embed?{'Content-Type':'application/json'}:{})},
+      body:embed?JSON.stringify({embeds:[embed]}):undefined
+    });
+    await response.body?.cancel();
+    if(!response.ok) throw Error('紹介メニュー HTTP '+response.status);
+  }
+  function prune(){
+    for(const [id,s] of sessions) if(s.until<=Date.now()) sessions.delete(id);
+  }
+  return {
+    async open(api,channel,id,user,page){
+      if(!id)return;
+      prune();
+      if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
+      const url=`${api}/channels/${channel}/messages/${id}`;
+      const s={channel,user,page,url,until:Date.now()+300000,busy:false};
+      sessions.set(id,s);
+      try{
+        for(const emoji of buttons.keys())
+          await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
+      }catch(error){
+        sessions.delete(id);
+        await update(url,{...about(s.page,runtime).embed,footer:{text:'st!stats about usage　｜　st!stats about privacy'}});
+        throw error;
+      }
+    },
+    async react(event,d){
+      prune();
+      const s=sessions.get(d.message_id);
+      if(!s || s.channel!==d.channel_id || s.user!==d.user_id || d.emoji?.id)return;
+      const page=buttons.get(d.emoji?.name);
+      if(!page || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
+      s.next=(s.next??s.page)===page?'home':page;
+      if(s.busy)return;
+      s.busy=true;
+      try{
+        while(s.next!==s.page && sessions.has(d.message_id)){
+          const target=s.next;
+          await update(s.url,about(target,runtime).embed);
+          s.page=target;
+        }
+      }finally{s.busy=false;s.next=undefined;}
+    }
+  };
+}
+
+// Start a fresh session after disconnect so Guild Create restores current VC occupancy.
+export function connect({ gateway, token, dispatch, onDisconnect, runtime={}, media, socket = new WebSocket(gateway) }) {
+  return new Promise((resolve, reject) => {
+    let sequence = null, period, nextBeat, ackTimeout, retry = 0, ready = false;
+    let finished = false;
+    const started = Date.now();
+    const timeout = setTimeout(() => finish('Hello タイムアウト'), 20000);
+    function finish(reason, code, error) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      clearTimeout(nextBeat);
+      clearTimeout(ackTimeout);
+      socket.close();
+      onDisconnect?.();
+      if (error) return reject(error);
+      if (!token && !ready) return reject(Error('Gateway Hello を受信できませんでした。'));
+      if ([4004,4010,4011,4012].includes(code)) return reject(Error('Gateway close ' + code));
+      resolve({ ready, retry, code, reason, elapsed: Date.now()-started });
+    }
+    const write = (op, d) => socket.send(JSON.stringify({ op, d }));
+    let sentAt;
+    runtime.pingMs=undefined;
+    function beat() {
+      if (finished || !period) return;
+      clearTimeout(nextBeat);
+      // A server-requested beat can arrive just before our scheduled one.
+      // Start the next cycle now, without extending an outstanding ACK deadline.
+      ackTimeout ??= setTimeout(() => finish('Heartbeat ACK タイムアウト'), period);
+      sentAt ??= performance.now();
+      write(1, sequence);
+      nextBeat = setTimeout(beat,period);
+    }
+    socket.onclose = e => finish('WebSocket close '+e.code,e.code);
+    socket.onerror = () => finish('WebSocket 通信エラー');
+    socket.onmessage = e => {
+      if (finished) return;
+      try {
+        const { op, d, t, s } = JSON.parse(e.data);
+        switch (op) {
+          case 10:
+            clearTimeout(timeout);
+            if (!token) {
+              ready = true;
+              return finish();
+            }
+            period = d.heartbeat_interval;
+            if (!Number.isFinite(period) || period<=0) return finish('Heartbeat 間隔が不正');
+            write(2, { token, properties: { os: process.platform, browser: 'Fluxer Stat', device: 'desktop' } });
+            nextBeat = setTimeout(beat,Math.floor(period/2));
+            break;
+          case 1: beat(); break;
+          case 11:
+            if(sentAt!=null)runtime.pingMs=Math.round(performance.now()-sentAt);
+            sentAt=undefined;
+            clearTimeout(ackTimeout);
+            ackTimeout=undefined;
+            break;
+          case 7: finish('Gateway 再接続要求 (op 7)'); break;
+          case 9: finish('セッション無効 (op 9)'); break;
+          case 0:
+            if (t === 'RATE_LIMITED') retry = Math.ceil(d.retry_after * 1000);
+            if (s != null && sequence != null && s <= sequence) return;
+            if(t==='READY'){
+              runtime.icon=media?.startsWith('https://') && d.user?.avatar
+                ? media.replace(/\/$/,'')+'/avatars/'+d.user.id+'/'+d.user.avatar+'.png?size=128'
+                : undefined;
+            }
+            dispatch(t, d);
+            if (s != null) sequence = s;
+            if (t === 'READY') ready = true;
+        }
+      } catch (error) { finish('受信処理エラー', undefined, error); }
+    };
+  });
+}
