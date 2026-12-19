@@ -51,7 +51,7 @@ users.slice(0,-1).forEach((user,i)=>{
   avatars.set(user.id,canvas);
 });
 for (const [i, target] of ['server','top','daily','me','me daily','help','heatmap','voice','channels'].entries()) {
-  const card=handle('MESSAGE_CREATE',{...message,content:'st!stats '+target}, now+i*3000);
+  const card=handle('MESSAGE_CREATE',{...message,content:'fs!stats '+target}, now+i*3000);
   const filename='demo-'+target.replace(' ','-')+'.png';
   writeFileSync(new URL(filename,output),render(card,undefined,avatars));
   console.log('dist/demo/'+filename);

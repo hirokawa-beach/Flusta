@@ -6,26 +6,26 @@ Flusta currently replies in Japanese. The commands below work as written. For `@
 
 ## Commands
 
-Start with `st!stats` or select Flusta from the mention list and type `!stats` after the mention. For example, `@Flusta !stats me 30` and `st!stats me 30` give the same report. Flusta ignores `!stats` on its own and suppresses mention notifications in replies.
+Start with `fs!stats` or select Flusta from the mention list and type `!stats` after the mention. For example, `@Flusta !stats me 30` and `fs!stats me 30` give the same report. Flusta ignores `!stats` on its own and suppresses mention notifications in replies.
 
 | Command | What you get |
 | --- | --- |
-| `st!stats` | Active members, messages, voice time, joins, departures and the top five members for messages and voice time |
-| `st!stats 1` | Today’s server report |
-| `st!stats me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
-| `st!stats me 30` | Your activity over 30 days |
-| `st!stats @member` | A member’s report, if public |
-| `st!stats daily 14` | Daily server activity over 14 days |
-| `st!stats me daily` | A larger daily chart of your activity |
-| `st!stats @member daily 30` | A member’s daily chart over 30 days |
-| `st!stats top` | Top 10 members by message count |
-| `st!stats voice 30` | Top 10 members by voice time over 30 days |
-| `st!stats channels` | Top 10 channels by message count |
-| `st!stats heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
-| `st!stats help` | Command list |
-| `st!stats about` or `st!stats info` | Bot information and uptime |
-| `st!stats about usage` | Usage guide |
-| `st!stats about privacy` | Privacy policy. The older `st!stats about data` alias also works. |
+| `fs!stats` | Active members, messages, voice time, joins, departures and the top five members for messages and voice time |
+| `fs!stats 1` | Today’s server report |
+| `fs!stats me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
+| `fs!stats me 30` | Your activity over 30 days |
+| `fs!stats @member` | A member’s report, if public |
+| `fs!stats daily 14` | Daily server activity over 14 days |
+| `fs!stats me daily` | A larger daily chart of your activity |
+| `fs!stats @member daily 30` | A member’s daily chart over 30 days |
+| `fs!stats top` | Top 10 members by message count |
+| `fs!stats voice 30` | Top 10 members by voice time over 30 days |
+| `fs!stats channels` | Top 10 channels by message count |
+| `fs!stats heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
+| `fs!stats help` | Command list |
+| `fs!stats about` or `fs!stats info` | Bot information and uptime |
+| `fs!stats about usage` | Usage guide |
+| `fs!stats about privacy` | Privacy policy. The older `fs!stats about data` alias also works. |
 
 Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in Japan Standard Time (JST, UTC+9). The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
 
@@ -63,10 +63,10 @@ Your activity counts toward reports and your personal statistics are public by d
 
 | Command | Effect |
 | --- | --- |
-| `st!stats privacy` | Check your current settings |
-| `st!stats optout` | Stop counting new activity and hide personal reports and rankings |
-| `st!stats hidden` | Enable counting while keeping personal reports and rankings hidden |
-| `st!stats optin` | Enable counting and make all retained personal statistics visible again |
+| `fs!stats privacy` | Check your current settings |
+| `fs!stats optout` | Stop counting new activity and hide personal reports and rankings |
+| `fs!stats hidden` | Enable counting while keeping personal reports and rankings hidden |
+| `fs!stats optin` | Enable counting and make all retained personal statistics visible again |
 
 When hidden, nobody can request your personal reports, including you. Opting out stops any active voice timer immediately. While opted out, your messages, voice time, screen sharing, joins and departures do not contribute to server totals or heatmaps. The current server member count still comes from Fluxer.
 

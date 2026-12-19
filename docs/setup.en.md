@@ -17,7 +17,7 @@ This guide is for developers and operators running their own instance. To use th
 
 Install Node.js 22.13 or later and npm. From the project root, run `npm ci`. On first setup, copy [`.env.example`](../.env.example) to `.env` using `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` on Linux and macOS.
 
-Set `FLUXER_TOKEN` in `.env` to your bot token, then run `npm start`. Look for `接続完了` (connected) and send `st!stats help` in Fluxer. Press Ctrl+C to stop. Run one process per bot. Collection pauses when the computer sleeps or the process stops.
+Set `FLUXER_TOKEN` in `.env` to your bot token, then run `npm start`. Look for `接続完了` (connected) and send `fs!stats help` in Fluxer. Press Ctrl+C to stop. Run one process per bot. Collection pauses when the computer sleeps or the process stops.
 
 ## Raspberry Pi OS (64-bit)
 
@@ -41,7 +41,7 @@ sudo bash install-pi.sh
 sudo journalctl -u fluxer-stat -n 20 --no-pager
 ```
 
-Once you see `接続完了` (connected), try `st!stats help` in Fluxer. The service stays running after SSH disconnects and starts automatically after a reboot. Do not run a second copy with `npm start`.
+Once you see `接続完了` (connected), try `fs!stats help` in Fluxer. The service stays running after SSH disconnects and starts automatically after a reboot. Do not run a second copy with `npm start`.
 
 Repeat the installation steps with the new source or archive to update. Reinstalling preserves the configuration and database. The application lives in `/opt/fluxer-stat` and the default database is `/var/lib/fluxer-stat/stats.sqlite`. OS package updates do not update the service’s private Node.js runtime.
 
@@ -67,7 +67,7 @@ Edit `.env` for local runs or `/etc/fluxer-stat.env` for the Pi service. Restart
 | `FLUSTA_REGION` | Optional public region label, such as `Japan`. Leave empty to hide it. |
 | `FLUXER_ORIGIN` | Defaults to `https://fluxer.com`. Use only a trusted instance because it determines where the bot sends its token. |
 
-In `st!stats about`, 最終更新日時 is the modification time of `src/bot.js`, which changes on Pi installation. 稼働時間 is the time since the bot started. Ping measures the most recent Gateway heartbeat round trip. Heap shows the memory currently used by the Node.js heap.
+In `fs!stats about`, 最終更新日時 is the modification time of `src/bot.js`, which changes on Pi installation. 稼働時間 is the time since the bot started. Ping measures the most recent Gateway heartbeat round trip. Heap shows the memory currently used by the Node.js heap.
 
 ## Before making a bot public
 

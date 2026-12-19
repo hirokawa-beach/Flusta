@@ -41,7 +41,7 @@ sudo bash install-pi.sh
 sudo journalctl -u fluxer-stat -n 20 --no-pager
 ```
 
-「接続完了」が出たら、Fluxerで `st!stats help` を送信します。SSHを切断しても常駐し、本体の再起動後も自動で起動します。別途 `npm start` を実行する必要はありません。
+「接続完了」が出たら、Fluxerで `fs!stats help` を送信します。SSHを切断しても常駐し、本体の再起動後も自動で起動します。別途 `npm start` を実行する必要はありません。
 
 - インストーラーは [Node.js 24.24.0 ARM64](https://nodejs.org/dist/v24.24.0/) を公式サイトから取得し、SHA-256を照合します。curl、tar、xzがない場合は `sudo apt update && sudo apt install curl tar xz-utils` で追加します。
 - 本体は `/opt/fluxer-stat`、DBは `/var/lib/fluxer-stat/stats.sqlite` です。専用のNode.jsはOSのパッケージ更新には含まれません。

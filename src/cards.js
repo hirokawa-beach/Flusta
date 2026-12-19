@@ -166,7 +166,7 @@ export function render(card, avatar, avatars=new Map()) {
     panel(24,176,952,390);
     chart(48,194,904,352,true);
   }else if(view==='help'){
-    label('Flustaについて　st!stats about',966,34,17,dim,true,'right');
+    label('Flustaについて　fs!stats about',966,34,17,dim,true,'right');
     const groups=[
       ['server','統計',sea,[['','サーバー全体'],[' me','自分の活動'],[' @ユーザー','指定した人の活動']]],
       ['chart','グラフ',blue,[[' daily','サーバーの日別推移'],[' me daily','自分の日別推移'],[' heatmap','曜日と時間帯別の活動']]],
@@ -182,13 +182,13 @@ export function render(card, avatar, avatars=new Map()) {
         const step=rows.length===4?38:51;
         const cy=y+53+(j+0.5)*step;
         box(x+18,cy-step/2,433,1,stroke);
-        label('st!stats'+cmd,x+20,cy,18,tint,true,'left',211);
+        label('fs!stats'+cmd,x+20,cy,18,tint,true,'left',211);
         label(desc,x+234,cy,17,dim,false,'left',220);
       });
     });
     drawIcon(c,'date',31,532,21,blue);
     label('集計日数はコマンドの末尾に指定できます（1〜90日）',63,542,17,dim);
-    label('例　st!stats me daily 30',966,542,17,white,true,'right');
+    label('例　fs!stats me daily 30',966,542,17,white,true,'right');
   }else{
     const voice=view==='voice', val=row=>voice?row.ms:row.msgs;
     drawIcon(c,'server',29,82,22,dim);

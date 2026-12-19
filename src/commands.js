@@ -30,13 +30,13 @@ export function about(page='home',runtime={}) {
   }else{
     if(page==='usage'){
       embed.title='使い方';
-      embed.description='`st!stats` サーバー全体　•　`st!stats me` 自分の活動\n`st!stats help` コマンド一覧\n\n標準は過去14日間（日本時間）。1〜90日で指定できます。\n例　`st!stats me 30`';
+      embed.description='`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!stats help` コマンド一覧\n\n標準は過去14日間（日本時間）。1〜90日で指定できます。\n例　`fs!stats me 30`';
     }else{
       embed.title='プライバシーポリシー';
       embed.fields=[
         {name:'集計と保存',value:`統計の表示に使うサーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
         {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。'},
-        {name:'集計と公開の設定',value:'`st!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`st!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`st!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`st!stats privacy` 現在の設定を確認します。'},
+        {name:'集計と公開の設定',value:'`fs!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!stats privacy` 現在の設定を確認します。'},
         {name:'停止後の扱い',value:'設定と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
       ];
     }
@@ -168,7 +168,7 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
         !author?.id || author.bot || author.id === self || d.webhook_id || ![0,19].includes(d.type ?? 0)) return;
     let content=(d.content ?? '').trimStart();
     const mention=/^<@!?(\d+)>\s*/.exec(content);
-    if (/^st!stats(?:\s|$)/i.test(content)) content=content.slice(2);
+    if (/^fs!stats(?:\s|$)/i.test(content)) content=content.slice(2);
     else if (mention && mention[1]===self) content=content.slice(mention[0].length);
     else if (/^!stats(?:\s|$)/i.test(content)) return;
     if (/^!stats(?:\s|$)/i.test(content)) {

@@ -135,7 +135,7 @@ export function aboutMenu(token, request=fetch,runtime={}) {
           await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
       }catch(error){
         sessions.delete(id);
-        await update(url,{...about(s.page,runtime).embed,footer:{text:'st!stats about usage　｜　st!stats about privacy'}});
+        await update(url,{...about(s.page,runtime).embed,footer:{text:'fs!stats about usage　｜　fs!stats about privacy'}});
         throw error;
       }
     },
