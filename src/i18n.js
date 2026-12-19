@@ -85,7 +85,15 @@ const labels = {
   postsTop: ['投稿 TOP5', 'Top 5 · Posts'],
   tie: ['同率首位', 'Tied'],
   gap: ['首位差 ', 'Lead '],
-  heatHint: ['各マスは曜日・時間帯ごとの合計です。色が明るいほど活動が多い時間帯です。', 'Each cell totals one weekday and hour in JST. Brighter cells mean more activity.'],
+  heatHint: ['各マスは曜日・時間帯ごとの合計です。色が明るいほど活動が多い時間帯です。', 'Each cell totals one weekday and hour. Brighter cells mean more activity.'],
+  timezone: ['タイムゾーン','Time zone'],
+  invalidZone: ['有効な IANA タイムゾーンを指定してください','Choose a valid IANA time zone'],
+  myZone: ['個人統計','Personal reports'],
+  serverZone: ['サーバー統計','Server reports'],
+  zoneHint: ['例　fs!stats tz Asia/Tokyo　・　fs!stats tz reset','Try fs!stats tz Europe/London or fs!stats tz reset'],
+  owner: ['サーバーの時間帯を変更できるのは所有者だけです','Only the server owner can change the server time zone'],
+  sqlite: ['時間帯の変更には PostgreSQL への移行が必要です','Changing time zones requires PostgreSQL'],
+  legacy: ['移行前の記録は日本時間（JST）の日付・時間帯で集計しています。','Records from before migration retain their original dates and hours in JST.'],
   language: ['表示言語', 'Language'],
   languageStatus: ['このサーバーでの返信言語は日本語です', 'Your reply language on this server is English'],
   invalid: ['言語は ja または en を指定してください', 'Choose ja or en'],
@@ -102,7 +110,7 @@ function makeLocale(en) {
     period:n=>en ? (n===1?'Today':'Last '+days(n)) : '過去'+n+'日間',
     streak:(n,max)=>en ? 'Active streak  '+n+(n===max?'+':'')+(n===1?' day':' days') :
       '連続アクティブ  '+n+(n===max?'日以上':'日'),
-    peak:({weekday,hour})=>en ? 'Peak  '+weekdays[weekday]+' '+String(hour).padStart(2,'0')+':00 JST   ' :
+    peak:({weekday,hour})=>en ? 'Peak  '+weekdays[weekday]+' '+String(hour).padStart(2,'0')+':00   ' :
       'ピーク  '+weekdays[weekday]+'曜 '+hour+'時台   ',
     unit:(voice,unit)=>voice ? (unit===3600000?(en?'hours':'時間'):(en?'minutes':'分')) : (en?'messages':'件'),
     time(ms) {

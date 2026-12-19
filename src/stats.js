@@ -9,8 +9,36 @@ const JST = 9 * 3600000;
 export const dayOf = ms => Math.floor((ms + JST) / DAY);
 export const dateOf = day => new Date(day * DAY).toISOString().slice(0, 10);
 
-export class Stats {
+export class VoiceTracker {
+  live = new Map();
+  visibilityVersion = new Map();
+
+  voice(guild, uid, channel, now, streaming, snapshot=false) {
+    if(this.stopped(guild,uid))return;
+    const key = guild + '/' + uid;
+    const old = this.live.get(key);
+    streaming = streaming ?? old?.streaming ?? false;
+    if (old?.channel === channel && old?.streaming === streaming) return;
+    if (old) this.flushSession(old, now);
+    if (channel) {
+      if (!old && !snapshot) this.startCall(guild,uid,channel,now);
+      this.live.set(key, { guild, uid, channel, since: now, streaming });
+    }
+    else this.live.delete(key);
+  }
+
+  flushVoice(now, guild, disconnect = false) {
+    for (const [key, session] of this.live) {
+      if (guild && session.guild !== guild) continue;
+      this.flushSession(session, now);
+      if (disconnect) this.live.delete(key);
+    }
+  }
+}
+
+export class Stats extends VoiceTracker {
   constructor(path = ':memory:') {
+    super();
     this.db = new DatabaseSync(path);
     this.db.exec(`
       PRAGMA journal_mode=WAL;
@@ -53,8 +81,6 @@ export class Stats {
       ON CONFLICT DO UPDATE SET joined=joined+excluded.joined,left_count=left_count+excluded.left_count`);
     this.hourly = this.db.prepare(`INSERT INTO hourly VALUES (?,?,?,?,?)
       ON CONFLICT DO UPDATE SET messages=messages+excluded.messages,voice=voice+excluded.voice`);
-    this.visibilityVersion=new Map();
-    this.live = new Map();
     this.detail = this.db.prepare(`INSERT INTO voice_details VALUES (?,?,?,?,?)
       ON CONFLICT DO UPDATE SET calls=calls+excluded.calls,sharing=sharing+excluded.sharing`);
   }
@@ -120,26 +146,16 @@ export class Stats {
     }
   }
 
-  voice(guild, uid, channel, now, streaming, snapshot=false) {
-    if(this.stopped(guild,uid))return;
-    const key = guild + '/' + uid;
-    const old = this.live.get(key);
-    streaming = streaming ?? old?.streaming ?? false;
-    if (old?.channel === channel && old?.streaming === streaming) return;
-    if (old) this.flushSession(old, now);
-    if (channel) {
-      if (!old && !snapshot) this.detail.run(guild,dayOf(now),uid,1,0);
-      this.live.set(key, { guild, uid, channel, since: now, streaming });
-    }
-    else this.live.delete(key);
+  startCall(guild,uid,channel,now) {
+    this.detail.run(guild,dayOf(now),uid,1,0);
+  }
+
+  membership(guild,now,join) {
+    this.member.run(guild,dayOf(now),join,1-join);
   }
 
   flush(now, guild, disconnect = false) {
-    for (const [key, session] of this.live) {
-      if (guild && session.guild !== guild) continue;
-      this.flushSession(session, now);
-      if (disconnect) this.live.delete(key);
-    }
+    this.flushVoice(now,guild,disconnect);
     const today = dayOf(now);
     if (this.cleaned !== today) {
       const oldest = today - RETENTION_DAYS + 1;

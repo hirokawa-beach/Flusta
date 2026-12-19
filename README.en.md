@@ -16,7 +16,7 @@
 
 Send `fs!stats` to see the last 14 days of messages, voice activity and rankings in one image. You can invite Flusta without downloading anything or creating a bot token.
 
-**Send `fs!stats lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!stats lang ja` to return to Japanese, the default. All reports use Japan Standard Time (JST, UTC+9).
+**Send `fs!stats lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!stats lang ja` to return to Japanese, the default. Language and time zone settings are independent.
 
 ![Server report showing daily messages, voice hours, channel shares and member rankings](docs/images/en/server.png)
 
@@ -50,11 +50,11 @@ Flusta starts counting events after it joins. An empty first report is normal. L
 | `fs!stats heatmap` | Busiest days and hours |
 | `fs!stats about` | Bot information, help and privacy policy |
 
-Choose 1–90 calendar days, including today in JST. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
+Choose 1–90 calendar days, including today in the report’s time zone. On PostgreSQL, check your zone with `fs!stats tz` or change it with `fs!stats tz Europe/London`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
 
 ## Data and privacy
 
-Flusta stores server, user and channel IDs with activity totals for the most recent 365 days. It does not store message text, call audio or screen recordings. Privacy settings and the IDs needed to apply them persist separately for each server.
+Flusta stores server, user and channel IDs with activity totals (15-minute intervals on PostgreSQL) for the most recent 365 days. It does not store message text, call audio or screen recordings. Privacy settings and the IDs needed to apply them persist separately for each server.
 
 | Command | Count future activity | Show personal reports and rankings |
 | --- | --- | --- |

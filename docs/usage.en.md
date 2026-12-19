@@ -4,7 +4,24 @@
 
 Send **`fs!stats lang en`** for English replies. Use `fs!stats lang` to check your current language or `fs!stats lang ja` to return to Japanese. For `@member`, select a real member from Fluxer’s mention list.
 
-Flusta saves your English preference with your user and server IDs until you switch back. The setting only affects replies to your commands in that server, including reports about other members. Names and the JST reporting period stay the same. Existing messages keep their original language.
+Flusta saves your English preference with your user and server IDs until you switch back. The setting only affects replies to your commands in that server, including reports about other members. Names and the reporting time zone stay the same. Existing messages keep their original language.
+
+## Time zones
+
+PostgreSQL installations support UTC and IANA zone names. Flusta stores preferences by server and user ID independently of language and privacy settings.
+
+| Command | Effect |
+| --- | --- |
+| `fs!stats tz` | Show your personal and server time zones |
+| `fs!stats tz America/New_York` | Change the time zone for member reports you request |
+| `fs!stats tz reset` | Follow the server time zone |
+| `fs!stats tz server` | Show the server time zone |
+| `fs!stats tz server Europe/London` | Set the zone for server reports, leaderboards and heatmaps (owner only) |
+| `fs!stats tz server reset` | Restore the operator’s default (owner only) |
+
+Member reports use the viewer’s date boundaries for all metrics, including rank. A server leaderboard can therefore cover a different period. When clocks fall back, the heatmap combines both occurrences of the repeated hour.
+
+SQLite and imported history use Japan Standard Time (JST). The original event times are unavailable. Flusta keeps imported dates and hours in JST and adds a note to reports that combine them with another zone. Totals and streaks across the transition may differ from a report recorded entirely in local time.
 
 ## Commands
 
@@ -29,7 +46,7 @@ Start with `fs!stats` or select Flusta from the mention list and type `!stats` a
 | `fs!stats about usage` | Usage guide |
 | `fs!stats about privacy` | Privacy policy. The older `fs!stats about data` alias also works. |
 
-Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in Japan Standard Time (JST, UTC+9). The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
+Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in the selected time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
 
 The person who requested the About embed can switch pages for five minutes. Select 📖 for help or 🔒 for the privacy policy. Select the same reaction again to return to the overview. Flusta needs **Embed Links** for this reply and **Add Reactions** for navigation.
 
@@ -55,7 +72,7 @@ The overview is a 1920 × 1080 PNG. These labels appear on the Japanese cards.
 
 **Comparisons.** Flusta needs records dating back to at least the first day of the previous period. It omits percentages when the previous value was zero. It does not adjust for downtime. Tied members share a rank. ▲ means up, ▼ means down, 新 means no previous record and a dash means unchanged.
 
-**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps use observed server totals for each weekday and hour. Flusta does not reconstruct them from daily totals or store hourly histories for individual members.
+**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps use observed server totals for each weekday and hour. Flusta does not reconstruct them from daily totals or display individual heatmaps.
 
 **Profiles.** Flusta derives account and server creation dates from Fluxer IDs. A missing join date appears as a dash. A missing username falls back to the user ID, and a missing avatar falls back to an initial.
 
@@ -83,4 +100,4 @@ Earlier activity stays in server totals until it expires. Previously posted imag
 - Regular messages and replies count. Direct messages, bot messages, webhooks and statistics commands are excluded. Deleting a message does not reduce its count.
 - Voice time includes muted and solo sessions. Flusta saves progress every 30 seconds, on departure, when a report runs and during a normal shutdown. After reconnecting it resumes from the current voice state. Switching channels and reconnecting do not count as new sessions.
 - Flusta tracks screen sharing duration. It does not capture audio or video. Joins and departures count events, including repeated visits. Bots can appear in membership counts and in voice totals when Flusta cannot identify them as bots.
-- SQLite stores dates, server, user and channel IDs, counts and durations. It does not store message bodies or display names. While running, Flusta removes daily and hourly records older than the most recent 365 calendar days, including today in JST. Deleted history cannot be restored. Privacy settings and associated IDs persist separately. Operators should restrict database access and explain collection and retention to members.
+- The database stores time intervals, server, user and channel IDs, counts and durations. It does not store message bodies or display names. While running, Flusta removes records older than the last 365 calendar days including today. New PostgreSQL data uses UTC and 15-minute totals per user and channel. Legacy records use JST. Deleted history cannot be restored. Privacy settings and associated IDs persist separately. Operators should restrict database access and explain collection and retention to members.

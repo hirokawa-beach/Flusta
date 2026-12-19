@@ -1,14 +1,13 @@
-import { dayOf, dateOf, RETENTION_DAYS } from './stats.js';
+import { canonicalZone, localDay, timestamp, zoneLabel } from './zones.js';
+import { dateOf, RETENTION_DAYS } from './stats.js';
 import pkg from '../package.json' with { type: 'json' };
 
 import { statSync } from 'node:fs';
 
-const updated=new Intl.DateTimeFormat('ja-JP',{
-  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
-}).format(statSync(new URL('./bot.js',import.meta.url)).mtime);
+const modified=statSync(new URL('./bot.js',import.meta.url)).mtime;
 
-export function about(page='home',runtime={},lang='ja') {
+export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
+  const updated=timestamp(modified,zone);
   const en=lang==='en';
   const embed={color:0x00adef,author:{name:'Flusta',icon_url:runtime.icon}};
   if(page==='home'){
@@ -23,7 +22,7 @@ export function about(page='home',runtime={},lang='ja') {
       {name:'Version',value:'v'+pkg.version,inline:true},
       {name:'Server',value:(server+(region?'\n('+region+')':'')).slice(0,1024),inline:true},
       {name:en?'Uptime':'稼働時間',value:uptime,inline:true},
-      {name:en?'Last updated':'最終更新日時',value:updated+' (JST)',inline:false}
+      {name:en?'Last updated':'最終更新日時',value:updated+' ('+zoneLabel(zone)+')',inline:false}
     ];
     const ping=runtime.pingMs==null?(en?'Measuring':'計測中'):runtime.pingMs+' ms';
     embed.footer={text:`Ping ${ping}, ${Math.round(process.memoryUsage().heapUsed/1048576)} MB heap`};
@@ -31,30 +30,31 @@ export function about(page='home',runtime={},lang='ja') {
   }else{
     if(page==='usage'){
       embed.title=en?'Help':'使い方';
-      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!stats help` Commands\n`fs!stats lang ja` Switch to Japanese\n\nReports cover 14 days by default (JST). Choose 1–90 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!stats help` コマンド一覧\n`fs!stats lang en` Switch to English\n\n標準は過去14日間（日本時間）。1〜90日で指定できます。\n例　`fs!stats me 30`';
+      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!stats help` Commands\n`fs!stats lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–90 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!stats help` コマンド一覧\n`fs!stats lang en` Switch to English\n\n標準は過去14日間。1〜90日で指定できます。\n例　`fs!stats me 30`';
     }else{
       embed.title=en?'Privacy policy':'プライバシーポリシー';
       embed.fields=en?[
-        {name:'Data collection',value:`Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
+        {name:'Data collection',value:`PostgreSQL stores 15-minute totals in UTC. Legacy records use JST. Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
         {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access.'},
         {name:'Your settings',value:'`fs!stats optout` Stop collection and hide your reports and rankings.\n`fs!stats hidden` Count activity but hide your reports and rankings.\n`fs!stats optin` Count activity and publish retained statistics.\n`fs!stats privacy` Check your settings.'},
-        {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. Posted images remain in chat. New activity does not count toward server totals.'}
+        {name:'After opting out',value:'Privacy, language and time zone settings persist with your user and server IDs. Earlier activity stays in totals until it expires. Posted images remain in chat. New activity does not count toward server totals.'}
       ]:[
-        {name:'集計と保存',value:`統計の表示に使うサーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
+        {name:'集計と保存',value:`PostgreSQL版はUTCの15分単位、旧記録はJSTで集計します。統計の表示に使うサーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
         {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。'},
         {name:'集計と公開の設定',value:'`fs!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!stats privacy` 現在の設定を確認します。'},
-        {name:'停止後の扱い',value:'公開設定・言語設定と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
+        {name:'停止後の扱い',value:'公開設定・言語・時間帯と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
       ];
     }
     embed.footer={text:en?'📖 Help   🔒 Privacy policy   •   Select the same reaction again to go back':'📖 使い方　🔒 プライバシーポリシー　•　同じ絵文字でもう一度押すと概要へ'};
   }
-  return {view:'about',page,lang,embed};
+  if(page==='usage')embed.description+='\n\n`fs!stats tz` '+(en?'Time zone':'タイムゾーン');
+  return {view:'about',page,lang,zone,embed};
 }
 
-function creationDate(id, now) {
+function creationDate(id, now, zone) {
   if (!/^\d{15,19}$/.test(id)) return;
   const timestamp = Number(BigInt(id) >> 22n) + 1420070400000;
-  if (timestamp <= now) return dateOf(dayOf(timestamp));
+  if (timestamp <= now) return dateOf(localDay(timestamp,zone));
 }
 
 export function command(stats, message, now, meta = {},runtime) {
@@ -69,9 +69,25 @@ export function command(stats, message, now, meta = {},runtime) {
 
 function buildReport(stats,message,now,meta,runtime,args,lang) {
   const guild=message.guild_id;
+  const requester=message.author.id;
+  if(args[0]==='tz'){
+    const server=args[1]==='server';
+    const input=args[server?2:1];
+    const key=server?'0':requester;
+    let error;
+    if(input){
+      const zone=canonicalZone(input);
+      if(!stats.setZone)error='sqlite';
+      else if(server && meta.owner!==requester)error='owner';
+      else if(args.length!==(server?3:2)||(!zone && input!=='reset'))error='invalidZone';
+      else stats.setZone(guild,key,zone);
+    }
+    return {view:'timezone',error,server,zone:stats.zone?.(guild,key)??'Asia/Tokyo',
+      guildZone:stats.zone?.(guild)??'Asia/Tokyo'};
+  }
   if(args[0]==='lang')return {view:'language',invalid:args.length>2 || (args.length===2 && !['ja','en'].includes(args[1]))};
   if(['about','info'].includes(args[0]) && (args.length===1 ||
-      (args.length===2 && ['usage','data','privacy'].includes(args[1])))) return about(args[1]==='data'?'privacy':args[1],runtime,lang);
+      (args.length===2 && ['usage','data','privacy'].includes(args[1])))) return about(args[1]==='data'?'privacy':args[1],runtime,lang,stats.zone?.(guild,requester));
   if(args.length===1 && ['optout','optin','hidden','privacy'].includes(args[0])){
     const id=message.author.id;
     if(args[0]!=='privacy')stats.setPrivacy(guild,id,args[0],now);
@@ -86,50 +102,59 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
   if (days < 1 || days > 90 || args.length > 1 || (!uid && target !== 'server' && !((ranking||target==='heatmap') && !daily)))
     return { view:'help' };
   if(uid && stats.hidden(guild,uid)) return {view:'privacy',blocked:true};
-  const end = dayOf(now);
-  const query = (view, n = days) => stats.report(guild, now, n, view, uid);
-  let namedIds;
-  function channelRows(view) {
-    namedIds ??= [...(meta.channels ?? [])].filter(([,name])=>name?.trim()).map(([id])=>id);
-    return stats.report(guild,now,days,view,uid,namedIds)
-      .map(row=>({...row,name:meta.channels.get(row.id)}));
-  }
-  const base = { days, end, guild, server:meta.name || (lang==='en'?'Server stats':'サーバー統計') };
-  if(target==='heatmap')return {...base,view:'heatmap',cells:query('heatmap')};
-  const memberRow=row=>{
-    const profile=meta.users?.get(row.id);
-    return {...row,name:profile?.name,avatar:profile?.avatar};
-  };
-  if (ranking) return { ...base, view:target, rows:target==='channels'
-    ? channelRows(target) : query(target).map(memberRow) };
-  const user = uid === message.author.id ? message.author : message.mentions?.find(u => u.id === uid);
-  const cached = meta.users?.get(uid);
-  const series = new Map(query('daily',!daily && uid ? RETENTION_DAYS : days).map(row => [row.day, row]));
-  const points = Array.from({length:days}, (_,i) => series.get(end-days+1+i) ??
-    {day:end-days+1+i,msgs:0,ms:0});
-  const card = { ...base, uid, view:daily ? 'daily' : 'summary', points,
-    name:cached?.name || user?.global_name || user?.username, avatar:user?.avatar ?? cached?.avatar,
-    username:user?.username ?? cached?.username, joined:cached?.joined, icon:meta.icon,
-    totals:query('totals') };
-  if (daily) return card;
-  let streak=0;
-  while(uid && series.has(end-streak)) streak++;
-  const profile = query('profile');
-  const channels=channelRows('channels').slice(0,5);
-  const members=view=>query(view).slice(0,5).map(memberRow);
-  const leaders=uid ? channels : members('top');
-  const voiceLeaders=uid ? [] : members('voice');
-  const voiceChannel=channelRows('voiceChannels')[0];
-  const periods=[1,7,14].map(n=>{
-    let msgs=0,ms=0;
-    for(let i=0;i<n;i++){
-      const row=series.get(end-i);
-      if(row){ msgs+=row.msgs; ms+=row.ms; }
+  const zone=stats.zone?.(guild,uid?requester:undefined)??'Asia/Tokyo';
+  const end=localDay(now,zone);
+  const view=daily?'daily':target;
+  const cacheKey=JSON.stringify([guild,uid||null,uid&&!daily?'personal':view,lang,days,end,zone]);
+  const assemble=source=>({...buildCard(source),zone,legacy:!!source.legacy,lang});
+  if(stats.snapshot)return {view:'pending',cacheKey,load:async()=>assemble(await stats.snapshot({guild,zone,end,days,uid,view,now}))};
+  return {...assemble(stats),cacheKey};
+
+  function buildCard(stats){
+    const query = (view, n = days) => stats.report(guild, now, n, view, uid);
+    let namedIds;
+    function channelRows(view) {
+      namedIds ??= [...(meta.channels ?? [])].filter(([,name])=>name?.trim()).map(([id])=>id);
+      return stats.report(guild,now,days,view,uid,namedIds)
+        .map(row=>({...row,name:meta.channels.get(row.id)}));
     }
-    return {n,msgs,ms};
-  });
-  return { ...card, ...profile, channels, leaders, voiceLeaders, voiceChannel, periods, streak,
-    created:creationDate(uid || guild,now), memberCount:meta.memberCount };
+    const base = { days, end, guild, server:meta.name || (lang==='en'?'Server stats':'サーバー統計') };
+    if(target==='heatmap')return {...base,view:'heatmap',cells:query('heatmap')};
+    const memberRow=row=>{
+      const profile=meta.users?.get(row.id);
+      return {...row,name:profile?.name,avatar:profile?.avatar};
+    };
+    if (ranking) return { ...base, view:target, rows:target==='channels'
+      ? channelRows(target) : query(target).map(memberRow) };
+    const user = uid === message.author.id ? message.author : message.mentions?.find(u => u.id === uid);
+    const cached = meta.users?.get(uid);
+    const series = new Map(query('daily',!daily && uid ? RETENTION_DAYS : days).map(row => [row.day, row]));
+    const points = Array.from({length:days}, (_,i) => series.get(end-days+1+i) ??
+      {day:end-days+1+i,msgs:0,ms:0});
+    const card = { ...base, uid, view:daily ? 'daily' : 'summary', points,
+      name:cached?.name || user?.global_name || user?.username, avatar:user?.avatar ?? cached?.avatar,
+      username:user?.username ?? cached?.username, joined:cached?.joined, icon:meta.icon,
+      totals:query('totals') };
+    if (daily) return card;
+    let streak=0;
+    while(uid && series.has(end-streak)) streak++;
+    const profile = query('profile');
+    const channels=channelRows('channels').slice(0,5);
+    const members=view=>query(view).slice(0,5).map(memberRow);
+    const leaders=uid ? channels : members('top');
+    const voiceLeaders=uid ? [] : members('voice');
+    const voiceChannel=channelRows('voiceChannels')[0];
+    const periods=[1,7,14].map(n=>{
+      let msgs=0,ms=0;
+      for(let i=0;i<n;i++){
+        const row=series.get(end-i);
+        if(row){ msgs+=row.msgs; ms+=row.ms; }
+      }
+      return {n,msgs,ms};
+    });
+    return { ...card, ...profile, channels, leaders, voiceLeaders, voiceChannel, periods, streak,
+      created:creationDate(uid || guild,now,zone), memberCount:meta.memberCount };
+  }
 }
 
 export function createHandler(stats, { reports = new Set(), excluded = new Set(), runtime } = {}) {
@@ -152,9 +177,10 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
     if (event === 'READY') { self = d.user.id; guilds.clear(); }
     if (['GUILD_CREATE','GUILD_SYNC','GUILD_DELETE'].includes(event)) {
       stats.flush(now, d.id, true);
+      stats.visibilityVersion.set(d.id,(stats.visibilityVersion.get(d.id)||0)+1);
       guilds.delete(d.id);
       if (event !== 'GUILD_DELETE' && !d.unavailable) {
-        const meta = { name:d.properties?.name ?? d.name, icon:d.properties?.icon ?? d.icon,
+        const meta = { owner:d.properties?.owner_id ?? d.owner_id, name:d.properties?.name ?? d.name, icon:d.properties?.icon ?? d.icon,
           memberCount:d.member_count, channels:new Map((d.channels ?? []).map(c => [c.id,c.name])), users:new Map() };
         guilds.set(d.id,meta);
         for (const m of d.members ?? []) remember(meta,m.user,m);
@@ -162,10 +188,17 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
       }
       return;
     }
-    const { guild_id: guild, channel_id: channel, author } = d;
+    const { channel_id: channel, author } = d;
+    const guild=event==='GUILD_UPDATE'?d.id:d.guild_id;
     if (!guild) return;
     const meta = guilds.get(guild);
     if (meta) {
+      if(event==='GUILD_UPDATE'){
+        meta.owner=d.properties?.owner_id ?? d.owner_id ?? meta.owner;
+        meta.name=d.properties?.name ?? d.name ?? meta.name;
+      }
+      if(['CHANNEL_CREATE','CHANNEL_UPDATE','CHANNEL_DELETE','GUILD_UPDATE'].includes(event))
+        stats.visibilityVersion.set(guild,(stats.visibilityVersion.get(guild)||0)+1);
       if (event === 'CHANNEL_CREATE' || event === 'CHANNEL_UPDATE') meta.channels.set(d.id,d.name);
       if (event === 'CHANNEL_DELETE') meta.channels.delete(d.id);
       if (event === 'MESSAGE_CREATE') remember(meta,author,d.member);
@@ -176,7 +209,7 @@ export function createHandler(stats, { reports = new Set(), excluded = new Set()
     if (event === 'GUILD_MEMBER_ADD' || event === 'GUILD_MEMBER_REMOVE') {
       const join = Number(event === 'GUILD_MEMBER_ADD');
       if (Number.isInteger(meta?.memberCount)) meta.memberCount=Math.max(0,meta.memberCount+(join?1:-1));
-      if(!d.user?.id || !stats.stopped(guild,d.user.id))stats.member.run(guild, dayOf(now), join, 1-join);
+      if(!d.user?.id || !stats.stopped(guild,d.user.id))stats.membership(guild,now,join);
       if (!join && d.user?.id) stats.voice(guild, d.user.id, null, now);
       return;
     }

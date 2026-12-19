@@ -52,7 +52,7 @@ test('英語の統計画像は名前と数値を保ち、空データと全画�
   assert.equal(locale('en').period(1),'Today');
   assert.equal(locale('en').time(3660000),'1h 1m');
   assert.equal(locale('ja').time(3660000),'1時間1分');
-  assert.equal(locale('en').peak({weekday:6,hour:0}).trim(),'Peak  Sun 00:00 JST');
+  assert.equal(locale('en').peak({weekday:6,hour:0}).trim(),'Peak  Sun 00:00');
 });
 
 test('英語で開いたAboutは言語の再設定後も英語でページを切り替える',async t=>{

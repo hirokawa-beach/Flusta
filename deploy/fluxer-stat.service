@@ -1,7 +1,7 @@
 [Unit]
 Description=Fluxer Stat
 Wants=network-online.target
-After=network-online.target
+After=network-online.target postgresql.service
 StartLimitIntervalSec=300
 StartLimitBurst=5
 

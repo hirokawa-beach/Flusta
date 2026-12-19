@@ -18,7 +18,7 @@ export async function discover(origin) {
   return { gateway, api: api.href.replace(/\/$/, '') + '/v1', media:endpoints.media };
 }
 
-export async function prepareCard({api,media},token,card,request=fetch) {
+export async function prepareCard({api,media},token,card,request=fetch,{renderer,pictures,scope=""}={}) {
   // Resolve missing names after a restart, without storing member profiles on disk.
   async function member(id) {
     if (!/^\d+$/.test(id)) return;
@@ -40,12 +40,19 @@ export async function prepareCard({api,media},token,card,request=fetch) {
   }
   async function picture(path,hash) {
     if (!media?.startsWith('https://') || !/^[a-zA-Z0-9_-]+$/.test(hash||'')) return;
+    const key=scope+path+'/'+hash;
+    const decode=bytes=>renderer?bytes:loadImage(bytes);
     try {
+      const cached=pictures?.get(key);
+      if(cached)return await decode(cached);
       const response=await request(`${media.replace(/\/$/,'')}/${path}/${hash}.png?size=128`,
         {redirect:'error',signal:AbortSignal.timeout(2500)});
       if (response.ok && response.headers.get('content-type')?.startsWith('image/png')) {
         const bytes=Buffer.from(await response.arrayBuffer());
-        if (bytes.length<1048576 && bytes.subarray(1,4).toString()==='PNG') return await loadImage(bytes);
+        if (bytes.length<1048576 && bytes.subarray(1,4).toString()==='PNG') {
+          pictures?.set(key,bytes);
+          return await decode(bytes);
+        }
       } else await response.body?.cancel();
     } catch { /* Fall back to the initial on the card. */ }
   }
@@ -70,7 +77,7 @@ export async function prepareCard({api,media},token,card,request=fetch) {
       if(image) avatars.set(id,image);
     }));
   }
-  return render(card,await header,avatars);
+  return renderer?renderer.render(card,await header,avatars):render(card,await header,avatars);
 }
 
 export async function send(api, token, channel, messageId, payload, request = fetch, current = () => true) {
@@ -123,19 +130,19 @@ export function aboutMenu(token, request=fetch,runtime={}) {
     for(const [id,s] of sessions) if(s.until<=Date.now()) sessions.delete(id);
   }
   return {
-    async open(api,channel,id,user,page,lang='ja'){
+    async open(api,channel,id,user,page,lang='ja',zone){
       if(!id)return;
       prune();
       if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
       const url=`${api}/channels/${channel}/messages/${id}`;
-      const s={channel,user,page,url,lang,until:Date.now()+300000,busy:false};
+      const s={channel,user,page,url,lang,zone,until:Date.now()+300000,busy:false};
       sessions.set(id,s);
       try{
         for(const emoji of buttons.keys())
           await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
       }catch(error){
         sessions.delete(id);
-        await update(url,{...about(s.page,runtime,s.lang).embed,footer:{text:'fs!stats about usage  |  fs!stats about privacy'}});
+        await update(url,{...about(s.page,runtime,s.lang,s.zone).embed,footer:{text:'fs!stats about usage  |  fs!stats about privacy'}});
         throw error;
       }
     },
@@ -151,7 +158,7 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       try{
         while(s.next!==s.page && sessions.has(d.message_id)){
           const target=s.next;
-          await update(s.url,about(target,runtime,s.lang).embed);
+          await update(s.url,about(target,runtime,s.lang,s.zone).embed);
           s.page=target;
         }
       }finally{s.busy=false;s.next=undefined;}

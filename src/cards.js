@@ -1,9 +1,10 @@
+import {localDay,zoneLabel} from './zones.js';
 import { locale } from './i18n.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { readFileSync } from 'node:fs';
 import { drawIcon } from './icons.js';
 import { font } from './fonts.js';
-import { dateOf, dayOf, RETENTION_DAYS } from './stats.js';
+import { dateOf, RETENTION_DAYS } from './stats.js';
 
 const logo = await loadImage(readFileSync(new URL('../assets/Flusta.svg',import.meta.url)));
 
@@ -26,15 +27,17 @@ export function render(card, avatar, avatars=new Map()) {
   const {view,points,totals,uid,days,end}=card;
   const ui=locale(card.lang);
   const {time}=ui;
-  const titles={top:ui.postsRank,voice:ui.voiceRank,channels:ui.channelRank,language:ui.language};
-  const height=card.rows ? 214+Math.max(1,card.rows.length)*56 : view==='help'?578:(view==='privacy'||view==='language')?220:view==='heatmap'?760:590;
+  const titles={top:ui.postsRank,voice:ui.voiceRank,channels:ui.channelRank,language:ui.language,timezone:ui.timezone};
+  const height=card.rows ? 214+Math.max(1,card.rows.length)*56 : view==='help'?578:(view==='privacy'||view==='language'||view==='timezone')?220:view==='heatmap'?760:590;
   const summary=view==='summary';
-  const canvas=summary?createCanvas(1920,1080):createCanvas(1500,height*1.5);
+  const mixed=card.legacy && zoneLabel(card.zone)!=='JST';
+  const extra=mixed?48:0;
+  const canvas=summary?createCanvas(1920,1080+extra):createCanvas(1500,height*1.5+extra);
   const c=canvas.getContext('2d');
   const scale=summary?4/3:1.5;
   c.scale(scale,scale);
   const name=uid?card.name||uid:card.server;
-  const span=days?dateOf(end-days+1).replaceAll('-','.')+'  —  '+dateOf(end).replaceAll('-','.')+'   JST':'';
+  const span=days?dateOf(end-days+1).replaceAll('-','.')+'  —  '+dateOf(end).replaceAll('-','.')+'   '+zoneLabel(card.zone):'';
   function box(x,y,w,h,color,r=0) {
     c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
   }
@@ -126,13 +129,21 @@ export function render(card, avatar, avatars=new Map()) {
       label(ui.empty,(l+r)/2,(top+bottom)/2,18,dim,false,'center');
     }
   }
+  function finishCard(){
+    if(mixed){
+      const y=summary?810:height;
+      box(0,y,canvas.width/scale,extra/scale,background);
+      label(ui.legacy,32,y+15,15,dim);
+    }
+    return canvas.toBuffer('image/png');
+  }
   if(summary) {
     dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,panel});
-    return canvas.toBuffer('image/png');
+    return finishCard();
   }
   box(0,0,1000,height,background);
   const title=titles[view] ?? {help:ui.help,daily:ui.daily,privacy:ui.settings,heatmap:ui.heatmap}[view];
-  const symbol={top:'message',channels:'hash',voice:'mic',help:'list',daily:'chart',privacy:'account',language:'list',heatmap:'bars'}[view];
+  const symbol={top:'message',channels:'hash',voice:'mic',help:'list',daily:'chart',privacy:'account',language:'list',timezone:'date',heatmap:'bars'}[view];
   const color=view==='voice'?blue:sea;
   const tagX=brand(26,34)+16;
   c.font=font(17,true);
@@ -143,7 +154,12 @@ export function render(card, avatar, avatars=new Map()) {
     label(span,974,34,17,dim,true,'right');
     drawIcon(c,'date',946-c.measureText(span).width,24,20,blue);
   }
-  if(view==='language'){
+  if(view==='timezone'){
+    panel(24,70,952,126);
+    drawIcon(c,'date',48,108,44,blue);
+    label(card.error?ui[card.error]:(card.server?ui.serverZone:ui.myZone)+'  '+card.zone,116,110,23,white,true);
+    label(card.error?ui.zoneHint:ui.serverZone+'  '+card.guildZone+'    ·    fs!stats tz reset',116,156,17,dim);
+  }else if(view==='language'){
     panel(24,70,952,126);
     drawIcon(c,'list',48,108,44,sea);
     label(card.invalid?ui.invalid:ui.languageStatus,116,111,24,white,true);
@@ -192,6 +208,7 @@ export function render(card, avatar, avatars=new Map()) {
     });
     drawIcon(c,'date',31,532,21,blue);
     label(ui.daysHint,63,542,17,dim);
+    label('fs!stats tz',646,542,17,blue,true);
     label(ui.example,966,542,17,white,true,'right');
   }else{
     const voice=view==='voice', val=row=>voice?row.ms:row.msgs;
@@ -222,7 +239,7 @@ export function render(card, avatar, avatars=new Map()) {
       label(voice?time(row.ms):num(row.msgs)+ui.count,953,y,19,color,true,'right',185);
     });
   }
-  return canvas.toBuffer('image/png');
+  return finishCard();
 }
 
 
@@ -270,7 +287,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
     ['server','',card.server,210,dim],
     ['pulse',ui.active,ui.days(t.days),ui.en?174:132,sea],
     ['account',ui.created,created,288,dim],
-    ['join',ui.joined,Number.isFinite(joined) && dateOf(dayOf(joined)).replaceAll('-','/'),272,dim]
+    ['join',ui.joined,Number.isFinite(joined) && dateOf(localDay(joined,card.zone)).replaceAll('-','/'),272,dim]
   ] : [
     ['join',ui.joins,num(t.joins||0)+ui.people,168,sea],
     ['leave',ui.leaves,num(t.leaves||0)+ui.people,168,'#e6a5a5'],
@@ -296,7 +313,7 @@ function dashboard(card,{c,box,label,dot,brand,centeredText,portrait,name,span,p
   const dateLabel=range.replaceAll('-','/');
   label(dateLabel,1405,75,23,white,true,'right');
   icon('date',1405-c.measureText(dateLabel).width-34,63,23,blue);
-  label(ui.period(days)+'  ·  JST',1405,116,17,dim,false,'right');
+  label(ui.period(days)+'  ·  '+zoneLabel(card.zone),1405,116,card.zone&&card.zone.length>15?14:17,dim,false,'right',350);
   const change=(key,otherwise)=>{
     if(!previous?.[key])return otherwise;
     const v=(t[key]/previous[key]-1)*100;
