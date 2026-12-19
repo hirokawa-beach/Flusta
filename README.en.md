@@ -52,7 +52,7 @@ Choose 1–365 calendar days including today in the server time zone. Check it w
 
 ## Data and privacy
 
-Flusta stores server, user and channel IDs with activity totals (15-minute intervals) for the most recent 365 days. It does not store message text, call audio or screen recordings. Privacy settings and the IDs needed to apply them persist separately for each server.
+Flusta keeps up to 366 days of server, user and channel IDs and 15-minute activity totals so reports can cover 365 days in any server time zone. It does not store message text, call audio or screen recordings. Privacy settings and the IDs needed to apply them persist separately for each server.
 
 | Command | Count future activity | Show personal reports and rankings |
 | --- | --- | --- |

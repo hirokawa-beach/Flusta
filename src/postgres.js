@@ -139,8 +139,11 @@ export class PostgresStats extends VoiceTracker {
         WHERE (s.guild,s.uid)=(r.guild,r.uid) AND NOT hidden AND NOT stopped AND NOT english AND zone IS NULL`,
         [JSON.stringify([...batch[2].values()])]);
       if(clean){
+        // A server's first local midnight can fall on the preceding UTC date.
+        // Keep that boundary day and let report.js filter the precise local dates.
+        const oldestSlot=slot((today-RETENTION_DAYS)*86400000);
         for(const table of ['fl_activity','fl_members'])
-          await db.query('DELETE FROM '+table+' WHERE slot < $1',[(today-RETENTION_DAYS+1)*96]);
+          await db.query('DELETE FROM '+table+' WHERE slot < $1',[oldestSlot]);
         for(const table of ['activity','membership','hourly','voice_details'])
           await db.query('DELETE FROM fl_jst_'+table+' WHERE day < $1',[jst-RETENTION_DAYS+1]);
       }

@@ -147,6 +147,41 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   assert.match(edits.at(-1),/所有者/);
   assert.equal(writes.length,1);
 });
+test('cleanup preserves the first local midnight of a 365-day report',async t=>{
+  const db=new PGlite();
+  t.after(()=>db.close());
+  const pool={query:(...args)=>db.query(...args),connect:async()=>({...pool,release(){}})};
+  const stats=await new PostgresStats(pool).init();
+  for(const [id,zone,instant,first] of [
+    ['11','America/New_York','2026-03-09T01:00Z','2025-03-09T05:00Z'],
+    ['12','America/Los_Angeles','2026-12-19T00:15Z','2025-12-19T08:00Z'],
+    ['13','Asia/Tokyo','2026-12-19T12:00Z','2025-12-19T15:00Z']
+  ]){
+    const now=Date.parse(instant),start=Date.parse(first);
+    assert.equal(localDay(start,zone),localDay(now,zone)-364);
+    assert.equal(localDay(start-1,zone),localDay(now,zone)-365);
+    stats.setZone(id,zone);
+    for(const at of [start-1,start]){
+      stats.message(id,user,channel,at);
+      stats.membership(id,at,1);
+      stats.membership(id,at,0);
+    }
+    stats.voice(id,user,channel,start-60000);
+    stats.voice(id,user,null,start+60000);
+    await stats.flush(now);
+    const report=async args=>command(stats,{...msg,guild_id:id,content:'fs!stats '+args},now,meta).load();
+    const {totals}=await report('365');
+    assert.deepEqual([totals.msgs,totals.ms,totals.joins,totals.leaves],[1,60000,1,1],zone);
+    assert.equal((await report('me daily 365')).points[0].ms,60000);
+    assert.equal((await report('heatmap 365')).cells.reduce((n,r)=>n+r.msgs,0),1);
+    assert.equal((await report('364')).totals.msgs,0);
+  }
+  await stats.flush(Date.parse('2026-12-20T00:00Z'));
+  for(const table of ['fl_activity','fl_members']){
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM '+table)).rows[0].n,0);
+  }
+});
+
 test('PostgreSQL migration, calendar reports and privacy',async t=>{
   const db=new PGlite();
   const pool={query:(...args)=>db.query(...args),connect:async()=>({...pool,release(){}})};

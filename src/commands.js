@@ -34,12 +34,12 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
     }else{
       embed.title=en?'Privacy policy':'プライバシーポリシー';
       embed.fields=en?[
-        {name:'Data collection',value:`Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
+        {name:'Data collection',value:`Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures. Reports cover up to ${RETENTION_DAYS} days. Flusta may keep one extra day of totals to account for time zones. It does not store message text, audio or video.`},
         {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access. Hiding your stats leaves previously posted report images in the channel.'},
         {name:'Your settings',value:'`fs!optout` Stop collection and hide your reports and rankings.\n`fs!hidden` Count activity but hide your reports and rankings.\n`fs!optin` Count activity and publish retained statistics.\n`fs!privacy` Check your settings.'},
         {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. New activity does not count toward server totals.'}
       ]:[
-        {name:'集計と保存',value:`サーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
+        {name:'集計と保存',value:`サーバー・ユーザー・チャンネルのIDと、投稿数、通話・画面共有時間、入退室などの集計値を保存します。表示期間は直近${RETENTION_DAYS}日までです。時差を考慮して最大1日分多く保存する場合があります。投稿本文・音声・映像は保存しません。`},
         {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。非公開に変更しても、過去にチャンネルへ投稿された統計画像は残ります。'},
         {name:'集計と公開の設定',value:'`fs!optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!privacy` 現在の設定を確認します。'},
         {name:'停止後の扱い',value:'公開設定・言語と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残ります。停止中の活動は全体集計にも加算しません。'}
