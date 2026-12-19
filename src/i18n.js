@@ -12,6 +12,8 @@ const labels = {
   empty: ['この期間の記録はありません', 'No activity recorded for this period'],
   help: ['コマンド一覧', 'Commands'],
   daily: ['日別の活動', 'Daily activity'],
+  weekly: ['週別の活動', 'Weekly activity'],
+  monthly: ['月別の活動', 'Monthly activity'],
   settings: ['個人統計の公開設定', 'Privacy settings'],
   heatmap: ['曜日 × 時間帯', 'Activity by day and hour'],
   private: ['このメンバーの統計は非公開です', 'This member’s stats are private'],
@@ -32,8 +34,8 @@ const labels = {
   mention: [' @ユーザー', ' @member'],
   theirActivity: ['指定した人の活動', 'Member activity'],
   charts: ['グラフ', 'Charts'],
-  serverDaily: ['サーバーの日別推移', 'Daily server activity'],
-  myDaily: ['自分の日別推移', 'Your daily activity'],
+  serverDaily: ['サーバーの推移', 'Server activity chart'],
+  myDaily: ['自分の推移', 'Your activity chart'],
   byHour: ['曜日と時間帯別の活動', 'By weekday and hour'],
   rankings: ['ランキング', 'Rankings'],
   privacy: ['個人統計の集計と公開', 'Privacy and collection'],
@@ -41,7 +43,7 @@ const labels = {
   optout: ['集計停止・非公開', 'Stop and hide'],
   hide: ['集計あり・非公開', 'Count and hide'],
   optin: ['集計あり・公開', 'Count and show'],
-  daysHint: ['集計日数はコマンドの末尾に指定できます（1〜90日）', 'Add a period of 1–90 days after a report command'],
+  daysHint: ['集計日数はコマンドの末尾に指定できます（1〜365日）', 'Add a period of 1–365 days after a report command'],
   example: ['例　fs!stats me daily 30', 'Example   fs!stats me daily 30'],
   rank: ['順位', 'Rank'],
   change: ['前期比', 'Change'],
@@ -72,8 +74,8 @@ const labels = {
   activeMembers: ['アクティブメンバー', 'Active members'],
   voiceTrend: ['通話時間の推移', 'Voice time'],
   combinedTrend: ['延べ通話時間の推移', 'Total voice time'],
-  messageTrend: ['メッセージ数の推移', 'Daily messages'],
-  perDay: ['日別・', 'Daily · '],
+  messageTrend: ['メッセージ数の推移', 'Messages'],
+  interval: [{daily:'日別',weekly:'週別',monthly:'月別'}, {daily:'Daily',weekly:'Weekly',monthly:'Monthly'}],
   shares: ['チャンネル別の投稿割合', 'Messages by channel'],
   other: ['その他', 'Other'],
   message: ['メッセージ', 'Messages'],
@@ -104,7 +106,8 @@ const labels = {
   policy: ['プライバシーポリシー','Privacy policy'],
   guildMenu: ['時間帯を変更','Change server zone'],
   resetGuild: ['時間帯を既定値に戻す','Reset server zone'],
-  dmNote: ['DM表記のある項目も、入力したコマンドはチャンネルに残ります','Commands stay visible in the channel, even when replies go to DM.']
+  commandVisibility: ['入力したコマンドはチャンネルに残ります','Your commands stay visible in the channel.'],
+  dmNote: ['結果は本人のDMに届きます','Replies go to your DMs.']
 };
 
 function makeLocale(en) {

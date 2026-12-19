@@ -365,7 +365,7 @@ test('除外チャンネルと返信先の制限', t => {
   assert.equal(stats.report('1',now+100,1).ms,0);
 });
 
-test('今日を含む365日分だけを全集計テーブルに保持し、表示は90日まで', t => {
+test('今日を含む365日分だけを全集計テーブルに保持し、表示は365日まで', t => {
   const { stats,post } = setup(t);
   for (const days of [364,365]) {
     const day=dayOf(now)-days;
@@ -374,13 +374,39 @@ test('今日を含む365日分だけを全集計テーブルに保持し、表�
     stats.detail.run('1',day,'3',1,0);
     stats.hourly.run('1',day,0,1,0);
   }
-  assert.equal(post('fs!stats 91').view,'help');
+  assert.equal(post('fs!stats 366').view,'help');
   assert.equal(post('fs!stats daily 90',{},now+3000).points.length,90);
   for(const table of ['activity','membership','voice_details','hourly']){
     assert.deepEqual(stats.db.prepare(`SELECT day FROM ${table}`).all().map(r=>r.day),[dayOf(now)-364]);
   }
   stats.flush(now+86400000);
   assert.equal(stats.report('1',now+86400000,366).msgs,0);
+});
+
+test('週別・月別のグラフでも指定期間の投稿数、通話時間、比較表を維持する',t=>{
+  const {stats,post}=setup(t);
+  for(let i=0;i<365;i++)stats.add.run('1',dayOf(now)-i,'3','2',1,60000);
+  let clock=now;
+  const run=cmd=>post('fs!stats '+cmd,{},clock+=3000);
+  for(const [n,interval,count] of [[90,'daily',90],[91,'weekly',13],[180,'weekly',26],[181,'monthly',7],[365,'monthly',13]]){
+    const card=run('me '+n);
+    assert.equal(card.interval,interval);
+    assert.equal(card.points.length,count);
+    assert.equal(card.points.reduce((sum,p)=>sum+p.msgs,0),n);
+    assert.equal(card.points.reduce((sum,p)=>sum+p.ms,0),n*60000);
+    assert.equal(card.totals.msgs,n);
+    assert.deepEqual(card.periods.map(p=>p.msgs),[1,7,14]);
+    assert.equal(card.streak,365);
+    assert.ok(render(card).length);
+  }
+  const year=run('daily 365');
+  assert.equal(year.points[0].msgs,14);
+  assert.equal(year.points.at(-1).msgs,17);
+  assert.ok(render({...year,lang:'en'}).length);
+  assert.equal(run('182').previous.msgs,182);
+  assert.equal(run('183').previous,false);
+  assert.equal(run('top 365').rows[0].move,undefined);
+  assert.equal(run('365').totals.msgs,365);
 });
 
 test('365日連続の活動と90日分の前期比を集計する',t=>{

@@ -50,7 +50,9 @@ Type `fs!` followed by a command name. Try `fs!help` for the list or `fs!stats m
 | `fs!about usage` | Usage guide |
 | `fs!about privacy` | Privacy policy. The older `fs!about data` alias also works. |
 
-Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in the server time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
+Use `fs!stats 365` for the server or `fs!stats me 365` for your activity over the last 365 days. Charts show daily totals for up to 90 days, seven-day groups starting on the first day for 91–180 days, and calendar months for 181–365 days. Partial weeks and months include only the selected dates. The enlarged `daily` charts use the same intervals.
+
+Append a number from 1 to 365 to a report command. Reports default to 14 calendar days including today in the server time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
 
 The person who requested the About embed can switch pages for five minutes. Select 📖 for help or 🔒 for the privacy policy. Select the same reaction again to return to the overview. Flusta needs **Embed Links** for this reply and **Add Reactions** for navigation.
 
@@ -73,7 +75,7 @@ The overview is a 1920 × 1080 PNG. These labels appear on the Japanese cards.
 
 **Channel shares.** The donut chart shows the five busiest named channels and groups the rest under その他. If a name is unavailable, the channel still contributes to totals but cannot appear in rankings or as a top channel. A valid numeric channel name can appear. Flusta does not classify message content.
 
-**Comparisons.** Flusta compares activity and rankings with the preceding period of the same length. For reports covering up to 90 days, comparisons require server records dating back to at least the first day of the previous period. Flusta omits percentages when the previous value was zero and does not adjust for downtime.
+**Comparisons.** Flusta compares activity and rankings with the preceding period of the same length. Comparisons appear only for periods of up to 182 days when server records go back at least to the start of the preceding period. Flusta omits percentages when the previous value was zero and does not adjust for downtime.
 
 **Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps group observed server activity by weekday and hour in the server’s time zone. Flusta does not reconstruct them from daily totals.
 

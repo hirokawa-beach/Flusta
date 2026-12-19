@@ -211,6 +211,13 @@ test('PostgreSQL migration, calendar reports and privacy',async t=>{
   assert.equal(other.zone,me.zone);
   assert.equal(other.end,me.end);
   assert.equal(other.postsRank,me.postsRank);
+  const year=await run('365',now).load();
+  assert.equal(year.interval,'monthly');
+  assert.equal(year.previous,false);
+  assert.equal(year.totals.msgs,2);
+  assert.equal(year.points.reduce((sum,p)=>sum+p.ms,0),me.totals.ms);
+  assert.equal((await run('top 365',now).load()).rows[0].move,undefined);
+  assert.equal((await run('me daily 180',now).load()).points.length,26);
   const heat=await run('heatmap 1',now).load();
   assert.equal(heat.cells.length,1);
   assert.equal(heat.cells[0].hour,1); // Two occurrences of 01:00 during fall-back.

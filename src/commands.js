@@ -30,7 +30,7 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
   }else{
     if(page==='usage'){
       embed.title=en?'Help':'使い方';
-      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!help` Commands\n`fs!lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–90 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!help` コマンド一覧\n`fs!lang en` Switch to English\n\n標準は過去14日間。1〜90日で指定できます。\n例　`fs!stats me 30`';
+      embed.description=en?'`fs!stats` Server overview   •   `fs!stats me` Your activity\n`fs!help` Commands\n`fs!lang ja` Switch to Japanese\n\nReports cover 14 days by default. Choose 1–365 days, e.g. `fs!stats me 30`.':'`fs!stats` サーバー全体　•　`fs!stats me` 自分の活動\n`fs!help` コマンド一覧\n`fs!lang en` Switch to English\n\n標準は過去14日間。1〜365日で指定できます。\n例　`fs!stats me 30`';
     }else{
       embed.title=en?'Privacy policy':'プライバシーポリシー';
       embed.fields=en?[
@@ -90,6 +90,25 @@ function executeCommand(stats,message,now,meta,runtime,args){
   return {...reply,lang};
 }
 
+// Group only the plotted series. Totals, ranks, streaks and profile windows use daily data.
+function chartSeries(series,end,days){
+  const interval=days<=90?'daily':days<=180?'weekly':'monthly';
+  const points=[];
+  let last;
+  for(let i=0;i<days;i++){
+    const day=end-days+1+i;
+    const key=interval==='monthly'?dateOf(day).slice(0,7):interval==='weekly'?Math.floor(i/7):day;
+    if(key!==last)points.push({day,msgs:0,ms:0});
+    last=key;
+    const row=series.get(day);
+    if(row){
+      points.at(-1).msgs+=row.msgs;
+      points.at(-1).ms+=row.ms;
+    }
+  }
+  return {points,interval};
+}
+
 function buildReport(stats,message,now,meta,runtime,args,lang) {
   const guild=message.guild_id;
   const requester=message.author.id;
@@ -132,7 +151,7 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
   const target = args[0] ?? 'server';
   const uid = target === 'me' ? message.author.id : /^<@!?(\d+)>$/.exec(target)?.[1];
   const ranking = ['top','channels','voice'].includes(target);
-  if (days < 1 || days > 90 || args.length > 1 || (!uid && target !== 'server' && !((ranking||target==='heatmap') && !daily)))
+  if (days < 1 || days > RETENTION_DAYS || args.length > 1 || (!uid && target !== 'server' && !((ranking||target==='heatmap') && !daily)))
     return { view:'help' };
   if(uid && stats.hidden(guild,uid)) return {view:'privacy',blocked:true};
   const zone=stats.zone?.(guild)??'Asia/Tokyo';
@@ -162,9 +181,7 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
     const user = uid === message.author.id ? message.author : message.mentions?.find(u => u.id === uid);
     const cached = meta.users?.get(uid);
     const series = new Map(query('daily',!daily && uid ? RETENTION_DAYS : days).map(row => [row.day, row]));
-    const points = Array.from({length:days}, (_,i) => series.get(end-days+1+i) ??
-      {day:end-days+1+i,msgs:0,ms:0});
-    const card = { ...base, uid, view:daily ? 'daily' : 'summary', points,
+    const card = { ...base, uid, view:daily ? 'daily' : 'summary', ...chartSeries(series,end,days),
       name:cached?.name || user?.global_name || user?.username, avatar:user?.avatar ?? cached?.avatar,
       username:user?.username ?? cached?.username, joined:cached?.joined, icon:meta.icon,
       totals:query('totals') };

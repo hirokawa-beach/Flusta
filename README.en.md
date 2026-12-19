@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="assets/Flusta.png" alt="" width="88">
-</p>
-
-<h1 align="center">Flusta</h1>
+<h1 align="center">
+  <img src="assets/Flusta-banner.svg" alt="Flusta — Statistics for Fluxer" width="100%">
+</h1>
 
 <p align="center"><a href="README.md" lang="ja">日本語</a> · English</p>
 
@@ -50,7 +48,7 @@ Flusta starts counting events after it joins. An empty first report is normal. L
 | `fs!stats heatmap` | Busiest days and hours |
 | `fs!about` | Bot information, help and privacy policy |
 
-Choose 1–90 calendar days including today in the server time zone. Check it with `fs!tz`. The owner or members with Administrator or Manage Server can change it with `fs!tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
+Choose 1–365 calendar days including today in the server time zone. Check it with `fs!tz`. The owner or members with Administrator or Manage Server can change it with `fs!tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
 
 ## Data and privacy
 

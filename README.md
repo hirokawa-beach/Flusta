@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="assets/Flusta.png" alt="" width="88">
-</p>
-
-<h1 align="center">Flusta</h1>
+<h1 align="center">
+  <img src="assets/Flusta-banner.svg" alt="Flusta — Fluxer の統計 Bot" width="100%">
+</h1>
 
 <p align="center">日本語 · <a href="README.en.md" lang="en">English</a></p>
 
@@ -50,7 +48,7 @@
 | `fs!stats heatmap` | 活動が多い曜日と時間帯 |
 | `fs!about` | Bot の情報、使い方、プライバシーポリシー |
 
-集計期間はサーバーの今日を含む1〜90日です。`fs!tz` で時間帯を確認できます。所有者・管理者・サーバー管理権限を持つ人が `fs!tz set` で変更できます。`@Flusta !stats` のように Bot をメンションしても呼び出せます。[全コマンドと集計方法](docs/usage.md)
+集計期間はサーバーの今日を含む1〜365日です。`fs!tz` で時間帯を確認できます。所有者・管理者・サーバー管理権限を持つ人が `fs!tz set` で変更できます。`@Flusta !stats` のように Bot をメンションしても呼び出せます。[全コマンドと集計方法](docs/usage.md)
 
 ## データと公開設定
 
