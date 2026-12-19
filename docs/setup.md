@@ -1,6 +1,6 @@
 # 開発者向けの導入と運用
 
-[README に戻る](../README.md) · [コマンドと集計の仕様](usage.md)
+[README に戻る](../README.md) · [コマンドと集計の仕様](usage.md) · [English](setup.en.md)
 
 このページは Flusta の開発や別インスタンスの運用をする方向けです。公開 Bot を使う場合は [Flusta を招待する](../README.md#flusta-を招待する)だけで利用できます。
 

@@ -1,0 +1,84 @@
+# Using Flusta
+
+[Overview](../README.en.md) · [Setup and operations](setup.en.md) · [日本語](usage.md)
+
+Flusta currently replies in Japanese. The commands below work as written. For `@member`, select a real member from Fluxer’s mention list.
+
+## Commands
+
+Start with `st!stats` or select Flusta from the mention list and type `!stats` after the mention. For example, `@Flusta !stats me 30` and `st!stats me 30` give the same report. Flusta ignores `!stats` on its own and suppresses mention notifications in replies.
+
+| Command | What you get |
+| --- | --- |
+| `st!stats` | Active members, messages, voice time, joins, departures and the top five members for messages and voice time |
+| `st!stats 1` | Today’s server report |
+| `st!stats me` | Your ranks, activity by period, top text and voice channels, voice sessions and screen sharing time |
+| `st!stats me 30` | Your activity over 30 days |
+| `st!stats @member` | A member’s report, if public |
+| `st!stats daily 14` | Daily server activity over 14 days |
+| `st!stats me daily` | A larger daily chart of your activity |
+| `st!stats @member daily 30` | A member’s daily chart over 30 days |
+| `st!stats top` | Top 10 members by message count |
+| `st!stats voice 30` | Top 10 members by voice time over 30 days |
+| `st!stats channels` | Top 10 channels by message count |
+| `st!stats heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
+| `st!stats help` | Command list |
+| `st!stats about` or `st!stats info` | Bot information and uptime |
+| `st!stats about usage` | Usage guide |
+| `st!stats about privacy` | Privacy policy. The older `st!stats about data` alias also works. |
+
+Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in Japan Standard Time (JST, UTC+9). The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
+
+The person who requested the About embed can switch pages for five minutes. Select 📖 for help or 🔒 for the privacy policy. Select the same reaction again to return to the overview. Flusta needs **Embed Links** for this reply and **Add Reactions** for navigation.
+
+## Reading a report
+
+The overview is a 1920 × 1080 PNG. These labels appear on the Japanese cards.
+
+| Label | Meaning |
+| --- | --- |
+| メンバー数 | Current member count reported by Fluxer |
+| アクティブメンバー | Unique members who sent a message or spent time in voice |
+| メッセージ数 / 送信メッセージ数 | Messages sent |
+| 利用チャンネル数 | Distinct channels used |
+| 延べ通話時間 | Combined voice time. Three members connected for one hour each contribute three hours. |
+| 通話時間 | One member’s time connected to voice channels |
+| 通話参加回数 / 画面共有時間 | Voice sessions joined / time spent sharing a screen |
+| 連続アクティブ | Consecutive active days ending today |
+| 前期比 | Change from the preceding period of equal length |
+| 首位差 / 同率首位 | Gap between first and second place / tie for first place |
+| その他 / 記録なし | Other / no recorded activity |
+
+**Channel shares.** The donut chart shows the five busiest named channels and groups the rest under その他. If a name is unavailable, the channel still contributes to totals but cannot appear in rankings or as a top channel. A valid numeric channel name can appear. Flusta does not classify message content.
+
+**Comparisons.** Flusta needs records dating back to at least the first day of the previous period. It omits percentages when the previous value was zero. It does not adjust for downtime. Tied members share a rank. ▲ means up, ▼ means down, 新 means no previous record and a dash means unchanged.
+
+**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps use observed server totals for each weekday and hour. Flusta does not reconstruct them from daily totals or store hourly histories for individual members.
+
+**Profiles.** Flusta derives account and server creation dates from Fluxer IDs. A missing join date appears as a dash. A missing username falls back to the user ID, and a missing avatar falls back to an initial.
+
+## Privacy settings
+
+Your activity counts toward reports and your personal statistics are public by default. Change your own settings in a channel where Flusta can reply. Each server has separate settings that persist across restarts.
+
+| Command | Effect |
+| --- | --- |
+| `st!stats privacy` | Check your current settings |
+| `st!stats optout` | Stop counting new activity and hide personal reports and rankings |
+| `st!stats hidden` | Enable counting while keeping personal reports and rankings hidden |
+| `st!stats optin` | Enable counting and make all retained personal statistics visible again |
+
+When hidden, nobody can request your personal reports, including you. Opting out stops any active voice timer immediately. While opted out, your messages, voice time, screen sharing, joins and departures do not contribute to server totals or heatmaps. The current server member count still comes from Fluxer.
+
+Earlier activity stays in server totals until it expires. Previously posted images remain in chat. Resuming collection does not fill in gaps. If you resume during a call, counting starts at the next voice state update. Older installations migrate existing opt-outs to stopped collection on upgrade.
+
+## Collection and visibility
+
+> [!IMPORTANT]
+> By default, members can request statistics for all channels Flusta can see. Flusta does not check each viewer’s channel permissions. Restrict access before collection starts. Later exclusions do not remove earlier activity.
+
+- Flusta counts incoming events. It cannot recover activity from before installation or during disconnections. Days without records appear as zero.
+- Regular messages and replies count. Direct messages, bot messages, webhooks and statistics commands are excluded. Deleting a message does not reduce its count.
+- Voice time includes muted and solo sessions. Flusta saves progress every 30 seconds, on departure, when a report runs and during a normal shutdown. After reconnecting it resumes from the current voice state. Switching channels and reconnecting do not count as new sessions.
+- Flusta tracks screen sharing duration. It does not capture audio or video. Joins and departures count events, including repeated visits. Bots can appear in membership counts and in voice totals when Flusta cannot identify them as bots.
+- SQLite stores dates, server, user and channel IDs, counts and durations. It does not store message bodies or display names. While running, Flusta removes daily and hourly records older than the most recent 365 calendar days, including today in JST. Deleted history cannot be restored. Privacy settings and associated IDs persist separately. Operators should restrict database access and explain collection and retention to members.

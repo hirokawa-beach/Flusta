@@ -13,6 +13,7 @@ const files = [
   'assets/fonts/Inter-Regular.ttf', 'assets/fonts/Inter-Bold.ttf', 'assets/fonts/inter-OFL.txt',
   'assets/fonts/NotoSansJP-Regular.ttf', 'assets/fonts/NotoSansJP-Bold.ttf', 'assets/fonts/notosansjp-OFL.txt',
   'README.md', 'docs/setup.md', 'docs/usage.md',
+  'README.en.md', 'docs/setup.en.md', 'docs/usage.en.md',
   'docs/images/server.png', 'docs/images/member.png', 'docs/images/heatmap.png', '.gitignore', '.gitattributes'
 ];
 for (const file of files) {

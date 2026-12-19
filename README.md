@@ -4,6 +4,8 @@
 
 <h1 align="center">Flusta</h1>
 
+<p align="center">日本語 · <a href="README.en.md" lang="en">English</a></p>
+
 <p align="center">Fluxer の投稿数や通話時間を、サーバーと個人ごとに集計する日本語の統計 Bot</p>
 
 <p align="center">

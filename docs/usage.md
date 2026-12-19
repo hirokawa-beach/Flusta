@@ -1,6 +1,6 @@
 # Flusta の使い方
 
-[README に戻る](../README.md) · [導入と運用](setup.md)
+[README に戻る](../README.md) · [導入と運用](setup.md) · [English](usage.en.md)
 
 ## コマンド
 
