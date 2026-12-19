@@ -34,15 +34,15 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
     }else{
       embed.title=en?'Privacy policy':'プライバシーポリシー';
       embed.fields=en?[
-        {name:'Data collection',value:`PostgreSQL stores 15-minute totals in UTC. Legacy records use JST. Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
-        {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access.'},
+        {name:'Data collection',value:`Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
+        {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access. Hiding your stats leaves previously posted report images in the channel.'},
         {name:'Your settings',value:'`fs!stats optout` Stop collection and hide your reports and rankings.\n`fs!stats hidden` Count activity but hide your reports and rankings.\n`fs!stats optin` Count activity and publish retained statistics.\n`fs!stats privacy` Check your settings.'},
-        {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. Posted images remain in chat. New activity does not count toward server totals.'}
+        {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. New activity does not count toward server totals.'}
       ]:[
-        {name:'集計と保存',value:`PostgreSQL版はUTCの15分単位、旧記録はJSTで集計します。統計の表示に使うサーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
-        {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。'},
+        {name:'集計と保存',value:`サーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
+        {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。非公開に変更しても、過去にチャンネルへ投稿された統計画像は残ります。'},
         {name:'集計と公開の設定',value:'`fs!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!stats privacy` 現在の設定を確認します。'},
-        {name:'停止後の扱い',value:'公開設定・言語と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
+        {name:'停止後の扱い',value:'公開設定・言語と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残ります。停止中の活動は全体集計にも加算しません。'}
       ];
     }
     embed.footer={text:en?'📖 Help   🔒 Privacy policy   •   Select the same reaction again to go back':'📖 使い方　🔒 プライバシーポリシー　•　同じ絵文字でもう一度押すと概要へ'};

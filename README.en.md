@@ -50,11 +50,11 @@ Flusta starts counting events after it joins. An empty first report is normal. L
 | `fs!stats heatmap` | Busiest days and hours |
 | `fs!stats about` | Bot information, help and privacy policy |
 
-Choose 1–90 calendar days including today in the server time zone. Check it with `fs!stats tz`. On PostgreSQL, the owner or members with Administrator or Manage Server can change it with `fs!stats tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
+Choose 1–90 calendar days including today in the server time zone. Check it with `fs!stats tz`. The owner or members with Administrator or Manage Server can change it with `fs!stats tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
 
 ## Data and privacy
 
-Flusta stores server, user and channel IDs with activity totals (15-minute intervals on PostgreSQL) for the most recent 365 days. It does not store message text, call audio or screen recordings. Privacy settings and the IDs needed to apply them persist separately for each server.
+Flusta stores server, user and channel IDs with activity totals (15-minute intervals) for the most recent 365 days. It does not store message text, call audio or screen recordings. Privacy settings and the IDs needed to apply them persist separately for each server.
 
 | Command | Count future activity | Show personal reports and rankings |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Flusta stores server, user and channel IDs with activity totals (15-minute inter
 | `fs!stats hidden` | Yes | No |
 | `fs!stats optin` | Yes | Yes |
 
-Check your settings with `fs!stats privacy`. Earlier activity stays in server totals until it expires. Images already posted remain in chat.
+Check your settings with `fs!stats privacy`. Earlier activity stays in server totals until it expires. Hiding your stats leaves previously posted report images in the channel.
 
 ## For developers
 

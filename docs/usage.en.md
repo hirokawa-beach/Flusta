@@ -21,11 +21,11 @@ The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Serv
 | `fs!stats tz set Europe/London` | Set an IANA time zone or UTC directly (requires permission) |
 | `fs!stats tz reset` | Restore the operator’s default (requires permission) |
 
-Changes require PostgreSQL. The menu appears in the channel and only the requester can use it for five minutes. Select a region number, then a city symbol to save. Choose 3️⃣ → 🔴 for London, 9️⃣ for UTC or ⏮️ to return to the regions. Grouped cities use the first city’s rules.
+The menu appears in the channel and only the requester can use it for five minutes. Select a region number, then a city symbol to save. Choose 3️⃣ → 🔴 for London, 9️⃣ for UTC or ⏮️ to return to the regions. Grouped cities use the first city’s rules.
 
 When clocks fall back, the heatmap combines both occurrences of the repeated hour.
 
-SQLite and imported history use Japan Standard Time (JST). The original event times are unavailable. Flusta keeps imported dates and hours in JST and adds a note to reports that combine them with another zone. Totals and streaks across the transition may differ from a report recorded entirely in local time.
+Some earlier records use Japan Standard Time (JST). Reports include a note when those records use a different time zone from the server.
 
 ## Commands
 
@@ -93,7 +93,7 @@ Your activity counts toward reports and your personal statistics are public by d
 
 When hidden, nobody can request your personal reports, including you. Opting out stops any active voice timer immediately. While opted out, your messages, voice time, screen sharing, joins and departures do not contribute to server totals or heatmaps. The current server member count still comes from Fluxer.
 
-Earlier activity stays in server totals until it expires. Previously posted images remain in chat. Resuming collection does not fill in gaps. If you resume during a call, counting starts at the next voice state update. Older installations migrate existing opt-outs to stopped collection on upgrade.
+Earlier activity stays in server totals until it expires. Hiding your stats leaves previously posted report images in the channel. Resuming collection does not fill in gaps. If you resume during a call, counting starts at the next voice state update.
 
 ## Collection and visibility
 
@@ -104,4 +104,4 @@ Earlier activity stays in server totals until it expires. Previously posted imag
 - Regular messages and replies count. Direct messages, bot messages, webhooks and statistics commands are excluded. Deleting a message does not reduce its count.
 - Voice time includes muted and solo sessions. Flusta saves progress every 30 seconds, on departure, when a report runs and during a normal shutdown. After reconnecting it resumes from the current voice state. Switching channels and reconnecting do not count as new sessions.
 - Flusta tracks screen sharing duration. It does not capture audio or video. Joins and departures count events, including repeated visits. Bots can appear in membership counts and in voice totals when Flusta cannot identify them as bots.
-- The database stores time intervals, server, user and channel IDs, counts and durations. It does not store message bodies or display names. While running, Flusta removes records older than the last 365 calendar days including today. New PostgreSQL data uses UTC and 15-minute totals per user and channel. Legacy records use JST. Deleted history cannot be restored. Privacy settings and associated IDs persist separately. Operators should restrict database access and explain collection and retention to members.
+- Flusta keeps server, user and channel IDs with activity counts and durations in 15-minute intervals for the last 365 days. It does not store message text or display names. Privacy settings and associated IDs persist separately.
