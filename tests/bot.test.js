@@ -5,9 +5,125 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { Stats, dayOf } from '../src/stats.js';
 import { about, createHandler } from '../src/commands.js';
-import { aboutMenu, connect, send, prepareCard } from '../src/gateway.js';
+import { aboutMenu, connect, deliver, send, prepareCard } from '../src/gateway.js';
 import { render, ticks } from '../src/cards.js';
+import { locale } from '../src/i18n.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+
+test('personal settings use DMs, while server settings and normal reports stay public',async t=>{
+  const {post}=setup(t);
+  const message={id:'9',channel_id:'2',author:{id:'3'}};
+  const api='https://example.org/v1';
+  const request=async(url,opts)=>{
+    if(url===api+'/users/@me/channels'){
+      assert.deepEqual(JSON.parse(opts.body),{recipient_id:'3'});
+      return Response.json({id:'55',type:1});
+    }
+    assert.equal(url,api+'/channels/55/messages');
+    const body=JSON.parse(opts.body instanceof FormData?opts.body.get('payload_json'):opts.body);
+    assert.ok(!body.message_reference);
+    return Response.json({id:'77'});
+  };
+  let time=now;
+  for(const name of ['privacy','hidden','optout','optin']){
+    const reply=post('fs!'+name,{},time+=3000);
+    assert.equal(reply.direct,true);
+    const delivered=await deliver(api,'test',message,reply,render(reply),request);
+    assert.equal(delivered.channel,'55');
+  }
+  const delivered=await deliver(api,'test',message,{direct:true},{embed:{title:'Private'}},request);
+  assert.deepEqual(delivered,{channel:'55',id:'77'});
+  for(const name of ['tz','tz reset','tz set','tz set Europe/London','help','stats me','lang','about privacy']){
+    assert.ok(!post('fs!'+name,{},time+=3000).direct);
+  }
+  assert.match(locale('ja').languageHint,/To switch to English.*fs!lang en/);
+  assert.match(locale('en').languageHint,/日本語にするには、fs!lang ja/);
+});
+
+test('failed DM creation or delivery never forwards personal data or opens a public menu',async()=>{
+  for(const failOpen of [true,false]){
+    const notices=[];
+    const result=await deliver('https://example.org/v1','test',{id:'9',channel_id:'2',author:{id:'3'}},
+      {direct:true,lang:'en'},{embed:{title:'SECRET'}},async(url,opts)=>{
+        if(url.endsWith('/@me/channels')&&!failOpen)return Response.json({id:'55',type:1});
+        if(url.endsWith('/2/messages')){
+          notices.push(opts.body);
+          return Response.json({id:'88'});
+        }
+        return new Response(null,{status:403});
+      });
+    assert.equal(result.id,undefined);
+    assert.equal(notices.length,1);
+    assert.doesNotMatch(notices[0],/SECRET/);
+    assert.match(notices[0],/DM/);
+  }
+});
+
+test('返信言語は実行者とサーバー別に保持し、再起動後も復元する',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'flusta-lang-'));
+  const path=join(dir,'lang.sqlite');
+  let stats=new Stats(path);
+  t.after(()=>{stats.db.close();rmSync(dir,{recursive:true,force:true});});
+  let handle=createHandler(stats);
+  const run=(content,extra={})=>handle('MESSAGE_CREATE',{...msg,...extra,content},now);
+  handle('READY',{user:{id:'999'}},now);
+  assert.equal(run('fs!lang').lang,'ja');
+  assert.equal(run('<@999> !stats lang EN').lang,'en');
+  assert.equal(run('fs!lang',{author:{id:'4'}}).lang,'ja');
+  assert.equal(run('fs!lang',{guild_id:'7',channel_id:'8'}).lang,'ja');
+  stats.db.close();
+  stats=new Stats(path);
+  handle=createHandler(stats);
+  assert.equal(run('fs!lang').lang,'en');
+  assert.equal(run('fs!lang fr').invalid,true);
+  assert.equal(run('fs!lang ja extra').lang,'en');
+  assert.equal(run('fs!stats <@4> daily 7').lang,'en');
+  assert.equal(run('fs!lang ja').lang,'ja');
+  assert.equal(stats.db.prepare('SELECT count(*) AS n FROM language_en').get().n,0);
+  assert.equal(stats.report('1',now,1).msgs,0);
+});
+
+test('英語の統計画像は名前と数値を保ち、空データと全画面を描画できる',t=>{
+  const {handle,post}=setup(t);
+  handle('GUILD_CREATE',{id:'1',name:'投稿数',channels:[{id:'2',name:'参加'}]},now);
+  post('fs!lang en');
+  for(const [i,cmd] of ['','me','daily','me daily','top','voice','channels','heatmap','privacy','help','lang'].entries()){
+    const card=post('fs!stats '+cmd,{},now+3000*i);
+    assert.equal(card.lang,'en');
+    assert.equal(render(card).readUInt32BE(1),0x504e470d);
+  }
+  post('hello',{},now+33000);
+  const report=post('fs!stats',{},now+36000);
+  assert.equal(report.server,'投稿数');
+  assert.equal(report.channels[0].name,'参加');
+  assert.equal(report.totals.msgs,1);
+  assert.notDeepEqual(render(report),render({...report,lang:'ja'}));
+  assert.equal(locale('en').period(1),'Today');
+  assert.equal(locale('en').time(3660000),'1h 1m');
+  assert.equal(locale('ja').time(3660000),'1時間1分');
+  assert.equal(locale('en').peak({weekday:6,hour:0}).trim(),'Peak  Sun 00:00');
+});
+
+test('英語で開いたAboutは言語の再設定後も英語でページを切り替える',async t=>{
+  const {post}=setup(t);
+  post('fs!lang en');
+  const reply=post('fs!about');
+  assert.equal(reply.embed.fields[2].name,'Uptime');
+  const pages=[];
+  const menu=aboutMenu('test',async(url,opts)=>{
+    if(opts.body)pages.push(JSON.parse(opts.body).embeds[0]);
+    return new Response(null,{status:204});
+  });
+  await menu.open('https://example.org','2','123','3',reply.page,reply.lang);
+  post('fs!lang ja');
+  for(const name of ['📖','🔒','🔒']){
+    await menu.react('MESSAGE_REACTION_ADD',{channel_id:'2',message_id:'123',user_id:'3',emoji:{name}});
+  }
+  assert.equal(pages[0].title,'Help');
+  assert.equal(pages[1].title,'Privacy policy');
+  assert.match(pages[1].fields[0].value,/365 days/);
+  assert.equal(pages[2].fields[2].name,'Uptime');
+});
 
 test('Flustaの紹介はメンション付きでも通知なしのEmbedで返信する',async t=>{
   const {handle,post,stats}=setup(t);
@@ -20,7 +136,7 @@ test('Flustaの紹介はメンション付きでも通知なしのEmbedで返信
   assert.match(reply.embed.fields[2].value,/^\d+:\d\d:\d\d$/);
   assert.match(reply.embed.fields[3].value,/JST/);
   assert.match(reply.embed.footer.text,/Ping 計測中, \d+ MB heap/);
-  assert.equal(post('fs!stats info',{},now+3000).view,'about');
+  assert.equal(post('fs!info',{},now+3000).view,'about');
   assert.equal(stats.report('1',now+3000,1).msgs,0);
   let sent=false;
   await send('https://example.org/v1','test','2','123',reply,async(url,opts)=>{
@@ -57,9 +173,9 @@ test('紹介のリアクションで本人だけが元のEmbedを切り替えら
 
 test('リアクション不可なら直接コマンドを案内する',async t=>{
   const {post}=setup(t);
-  assert.equal(post('fs!stats about usage').page,'usage');
-  assert.equal(post('fs!stats about data',{},now+3000).page,'privacy');
-  assert.equal(post('fs!stats about privacy',{},now+6000).embed.title,'プライバシーポリシー');
+  assert.equal(post('fs!about usage').page,'usage');
+  assert.equal(post('fs!about data',{},now+3000).page,'privacy');
+  assert.equal(post('fs!about privacy',{},now+6000).embed.title,'プライバシーポリシー');
   let footer;
   const menu=aboutMenu('token',async(url,opts)=>{
     if(opts.method==='PUT') return new Response(null,{status:403});
@@ -67,7 +183,7 @@ test('リアクション不可なら直接コマンドを案内する',async t=>
     return new Response(null,{status:204});
   });
   await assert.rejects(menu.open('https://example.org','2','3','4','home'),/403/);
-  assert.match(footer,/fs!stats about usage.*fs!stats about privacy/);
+  assert.match(footer,/fs!about usage.*fs!about privacy/);
 });
 
 test('同じ人の投稿・通話ランキングは画像を共有し、取得失敗時も描画できる',async t=>{
@@ -146,6 +262,28 @@ function setup(t, options) {
   return { stats, handle, post };
 }
 
+test('short commands and legacy aliases share cooldowns and never count as posts',t=>{
+  const {handle,post}=setup(t);
+  handle('READY',{user:{id:'999'}},now);
+  let clock=now;
+  const run=content=>post(content,{},clock+=3000);
+  assert.equal(run('FS!HELP').view,'help');
+  assert.equal(post('fs!stats help',{},clock),undefined);
+  assert.equal(run('fs!stats help').view,'help');
+  assert.equal(run('<@999> !help').view,'help');
+  assert.equal(run('<@!999> !stats <@5> daily 7').uid,'5');
+  assert.equal(run('fs!stats me daily 30').days,30);
+  assert.equal(run('fs!stats me daily 30').uid,'3');
+  assert.equal(run('fs!stats me').uid,'3');
+  assert.equal(run('fs!stats').totals.msgs,0);
+  for(const name of ['me','daily','top','voice','channels','heatmap']){
+    assert.equal(run('fs!'+name),undefined);
+    assert.equal(run('<@999> !'+name),undefined);
+  }
+  for(const text of ['!help','fs!helpful','<@888> !help','!optout'])assert.equal(run(text),undefined);
+  assert.equal(run('fs!privacy').stopped,false);
+});
+
 test('DM・Bot・Webhook・システム投稿・コマンド・別サーバーを除外', t => {
   const { post, stats } = setup(t);
   for (const extra of [{guild_id:null},{guild_id:'9'},{author:{id:'4',bot:true}},{webhook_id:'5'},{type:7}])
@@ -165,7 +303,7 @@ test('同じ利用者がいる複数サーバーでも名前・集計・公開�
   post('hello');
   post('hello',other);
   post('hello',other);
-  post('fs!stats optout');
+  post('fs!optout');
   const second=post('fs!stats me',other);
   assert.equal(second.server,'サークル');
   assert.equal(second.totals.msgs,2);
@@ -227,7 +365,7 @@ test('除外チャンネルと返信先の制限', t => {
   assert.equal(stats.report('1',now+100,1).ms,0);
 });
 
-test('今日を含む365日分だけを全集計テーブルに保持し、表示は90日まで', t => {
+test('今日を含む365日分だけを全集計テーブルに保持し、表示は365日まで', t => {
   const { stats,post } = setup(t);
   for (const days of [364,365]) {
     const day=dayOf(now)-days;
@@ -236,13 +374,39 @@ test('今日を含む365日分だけを全集計テーブルに保持し、表�
     stats.detail.run('1',day,'3',1,0);
     stats.hourly.run('1',day,0,1,0);
   }
-  assert.equal(post('fs!stats 91').view,'help');
+  assert.equal(post('fs!stats 366').view,'help');
   assert.equal(post('fs!stats daily 90',{},now+3000).points.length,90);
   for(const table of ['activity','membership','voice_details','hourly']){
     assert.deepEqual(stats.db.prepare(`SELECT day FROM ${table}`).all().map(r=>r.day),[dayOf(now)-364]);
   }
   stats.flush(now+86400000);
   assert.equal(stats.report('1',now+86400000,366).msgs,0);
+});
+
+test('週別・月別のグラフでも指定期間の投稿数、通話時間、比較表を維持する',t=>{
+  const {stats,post}=setup(t);
+  for(let i=0;i<365;i++)stats.add.run('1',dayOf(now)-i,'3','2',1,60000);
+  let clock=now;
+  const run=cmd=>post('fs!stats '+cmd,{},clock+=3000);
+  for(const [n,interval,count] of [[90,'daily',90],[91,'weekly',13],[180,'weekly',26],[181,'monthly',7],[365,'monthly',13]]){
+    const card=run('me '+n);
+    assert.equal(card.interval,interval);
+    assert.equal(card.points.length,count);
+    assert.equal(card.points.reduce((sum,p)=>sum+p.msgs,0),n);
+    assert.equal(card.points.reduce((sum,p)=>sum+p.ms,0),n*60000);
+    assert.equal(card.totals.msgs,n);
+    assert.deepEqual(card.periods.map(p=>p.msgs),[1,7,14]);
+    assert.equal(card.streak,365);
+    assert.ok(render(card).length);
+  }
+  const year=run('daily 365');
+  assert.equal(year.points[0].msgs,14);
+  assert.equal(year.points.at(-1).msgs,17);
+  assert.ok(render({...year,lang:'en'}).length);
+  assert.equal(run('182').previous.msgs,182);
+  assert.equal(run('183').previous,false);
+  assert.equal(run('top 365').rows[0].move,undefined);
+  assert.equal(run('365').totals.msgs,365);
 });
 
 test('365日連続の活動と90日分の前期比を集計する',t=>{
@@ -410,8 +574,8 @@ test('fs!stats を優先し、単独の !stats では返信や設定変更をし
   assert.equal(post('!stats me <@999>'),undefined);
   assert.equal(post('fs!statsfoo'),undefined);
   assert.equal(post('  FS!stats me 30').days,30);
-  assert.equal(post('fs!stats help'),undefined);
-  assert.equal(post('fs!stats hidden').hidden,true);
+  assert.equal(post('fs!help'),undefined);
+  assert.equal(post('fs!hidden').hidden,true);
   assert.equal(post('<@999> !stats privacy').hidden,true);
 });
 
@@ -424,7 +588,7 @@ test('Bot宛てのメンションだけを取り除き、対象ユーザーと�
   assert.equal(card.uid,'5');
   assert.equal(card.days,7);
   assert.equal(card.view,'daily');
-  assert.equal(post('fs!stats help',{},now+6000).view,'help');
+  assert.equal(post('fs!help',{},now+6000).view,'help');
   assert.equal(stats.report('1',now+6000,1).msgs,0);
   assert.equal(post('<@888> !stats',{},now+9000),undefined);
   assert.equal(stats.report('1',now+9000,1).msgs,0);
@@ -491,7 +655,7 @@ test('optoutは進行中の通話を区切り、再接続後も全体・時間�
   const state={guild_id:'1',user_id:'3',channel_id:'4',self_stream:true};
   handle('VOICE_STATE_UPDATE',state,now);
   post('before');
-  assert.equal(post('fs!stats optout',{},now+1000).stopped,true);
+  assert.equal(post('fs!optout',{},now+1000).stopped,true);
   post('after',{},now+2000);
   handle('GUILD_CREATE',{id:'1',voice_states:[state]},now+3000);
   handle('VOICE_STATE_UPDATE',state,now+4000);
@@ -509,7 +673,7 @@ test('optoutは進行中の通話を区切り、再接続後も全体・時間�
   assert.equal(heat[0].ms,1000);
   post('other',{guild_id:'9'},now+7000);
   assert.equal(stats.report('9',now+7000,1).msgs,1);
-  assert.equal(post('fs!stats optin',{},now+8000).stopped,false);
+  assert.equal(post('fs!optin',{},now+8000).stopped,false);
   post('again',{},now+9000);
   assert.equal(stats.report('1',now+9000,1).msgs,2);
 });
@@ -524,7 +688,7 @@ test('旧版optoutは停止に移行し、hiddenは再起動後も集計を続�
   stats=new Stats(path);
   assert.equal(stats.stopped('1','3'),true);
   const handle=createHandler(stats);
-  const result=handle('MESSAGE_CREATE',{...msg,content:'fs!stats hidden'},now);
+  const result=handle('MESSAGE_CREATE',{...msg,content:'fs!hidden'},now);
   assert.equal(result.stopped,false);
   assert.equal(result.hidden,true);
   stats.db.close();
@@ -545,7 +709,7 @@ test('非公開は本人だけが設定でき、メンション・日別・両�
   stats.add.run('1',dayOf(now),'4','2',2,1000);
   const other={author:{id:'4'}};
   post('fs!stats me');
-  assert.equal(post('fs!stats optout').hidden,true);
+  assert.equal(post('fs!optout').hidden,true);
   assert.equal(stats.hidden('9','3'),false);
   assert.equal(post('fs!stats <@3>',other,now+3000).blocked,true);
   assert.equal(post('fs!stats <@3> daily 7',other,now+6000).blocked,true);
@@ -554,8 +718,8 @@ test('非公開は本人だけが設定でき、メンション・日別・両�
   for(const list of [server.leaders,server.voiceLeaders,post('fs!stats top',other,now+12000).rows,
     post('fs!stats voice',other,now+15000).rows])assert.deepEqual(list.map(r=>r.id),['4']);
   assert.equal(post('fs!stats me',other,now+18000).postsRank,1);
-  post('fs!stats optin <@3>',other,now+21000);
+  post('fs!optin <@3>',other,now+21000);
   assert.equal(stats.hidden('1','3'),true);
-  assert.equal(post('fs!stats optin',{},now+24000).hidden,false);
+  assert.equal(post('fs!optin',{},now+24000).hidden,false);
   assert.equal(post('fs!stats me',{},now+27000).totals.msgs,5);
 });

@@ -2,11 +2,34 @@
 
 [Overview](../README.en.md) · [Setup and operations](setup.en.md) · [日本語](usage.md)
 
-Flusta currently replies in Japanese. The commands below work as written. For `@member`, select a real member from Fluxer’s mention list.
+Send **`fs!lang en`** for English replies. Use `fs!lang` to check your current language or `fs!lang ja` to return to Japanese. For `@member`, select a real member from Fluxer’s mention list.
+
+Flusta saves your English preference with your user and server IDs until you switch back. The setting only affects replies to your commands in that server, including reports about other members. Names and the reporting time zone stay the same. Existing messages keep their original language.
+
+## Private replies
+
+Flusta sends the results of `fs!privacy`, `fs!hidden`, `fs!optout` and `fs!optin` to your DMs. **Your original command stays visible in the channel.** If delivery fails, your settings stay private and any changes already made remain in effect. Server time zone settings and report images still appear in the channel.
+
+## Time zones
+
+The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Server (`MANAGE_GUILD`) can change or reset the server time zone. Member reports, rankings and heatmaps use the same server time zone for everyone. Language and privacy settings remain personal.
+
+| Command | Effect |
+| --- | --- |
+| `fs!tz` | Check the server time zone (everyone) |
+| `fs!tz set` | Choose a region and city (requires permission) |
+| `fs!tz set Europe/London` | Set an IANA time zone or UTC directly (requires permission) |
+| `fs!tz reset` | Restore the operator’s default (requires permission) |
+
+The menu appears in the channel. Only the person who opened it can use it, and it expires after five minutes. Select a region number, then a city symbol to save your choice.
+
+When clocks fall back, the heatmap combines both occurrences of the repeated hour.
+
+Flusta uses Japan Standard Time (JST) for records collected in v1.0.2 and earlier. If the server uses a different time zone, a note appears at the bottom of the report image.
 
 ## Commands
 
-Start with `fs!stats` or select Flusta from the mention list and type `!stats` after the mention. For example, `@Flusta !stats me 30` and `fs!stats me 30` give the same report. Flusta ignores `!stats` on its own and suppresses mention notifications in replies.
+Type `fs!` followed by a command name. Try `fs!help` for the list or `fs!stats me 30` for your last 30 days. You can also mention the bot with `@Flusta !help`. Older commands such as `fs!stats help` still work. Bare commands like `!help` and `!stats` do not trigger replies. Replies suppress mention notifications.
 
 | Command | What you get |
 | --- | --- |
@@ -22,12 +45,14 @@ Start with `fs!stats` or select Flusta from the mention list and type `!stats` a
 | `fs!stats voice 30` | Top 10 members by voice time over 30 days |
 | `fs!stats channels` | Top 10 channels by message count |
 | `fs!stats heatmap 30` | Messages and combined voice time by weekday and hour over 30 days |
-| `fs!stats help` | Command list |
-| `fs!stats about` or `fs!stats info` | Bot information and uptime |
-| `fs!stats about usage` | Usage guide |
-| `fs!stats about privacy` | Privacy policy. The older `fs!stats about data` alias also works. |
+| `fs!help` | Command list |
+| `fs!about` or `fs!info` | Bot information and uptime |
+| `fs!about usage` | Usage guide |
+| `fs!about privacy` | Privacy policy. The older `fs!about data` alias also works. |
 
-Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in Japan Standard Time (JST, UTC+9). The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
+Use `fs!stats 365` for the server or `fs!stats me 365` for your activity over the last 365 days. Charts show daily totals for up to 90 days, seven-day groups starting on the first day for 91–180 days, and calendar months for 181–365 days. Partial weeks and months include only the selected dates. The enlarged `daily` charts use the same intervals.
+
+Append a number from 1 to 365 to a report command. Reports default to 14 calendar days including today in the server time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
 
 The person who requested the About embed can switch pages for five minutes. Select 📖 for help or 🔒 for the privacy policy. Select the same reaction again to return to the overview. Flusta needs **Embed Links** for this reply and **Add Reactions** for navigation.
 
@@ -46,14 +71,13 @@ The overview is a 1920 × 1080 PNG. These labels appear on the Japanese cards.
 | 通話参加回数 / 画面共有時間 | Voice sessions joined / time spent sharing a screen |
 | 連続アクティブ | Consecutive active days ending today |
 | 前期比 | Change from the preceding period of equal length |
-| 首位差 / 同率首位 | Gap between first and second place / tie for first place |
 | その他 / 記録なし | Other / no recorded activity |
 
 **Channel shares.** The donut chart shows the five busiest named channels and groups the rest under その他. If a name is unavailable, the channel still contributes to totals but cannot appear in rankings or as a top channel. A valid numeric channel name can appear. Flusta does not classify message content.
 
-**Comparisons.** Flusta needs records dating back to at least the first day of the previous period. It omits percentages when the previous value was zero. It does not adjust for downtime. Tied members share a rank. ▲ means up, ▼ means down, 新 means no previous record and a dash means unchanged.
+**Comparisons.** Flusta compares activity and rankings with the preceding period of the same length. Comparisons appear only for periods of up to 182 days when server records go back at least to the start of the preceding period. Flusta omits percentages when the previous value was zero and does not adjust for downtime.
 
-**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps use observed server totals for each weekday and hour. Flusta does not reconstruct them from daily totals or store hourly histories for individual members.
+**Streaks and heatmaps.** A message or time in voice counts toward a streak. The streak is zero until you are active today and can show 365 days or more, regardless of the report period. Heatmaps group observed server activity by weekday and hour in the server’s time zone. Flusta does not reconstruct them from daily totals.
 
 **Profiles.** Flusta derives account and server creation dates from Fluxer IDs. A missing join date appears as a dash. A missing username falls back to the user ID, and a missing avatar falls back to an initial.
 
@@ -63,14 +87,14 @@ Your activity counts toward reports and your personal statistics are public by d
 
 | Command | Effect |
 | --- | --- |
-| `fs!stats privacy` | Check your current settings |
-| `fs!stats optout` | Stop counting new activity and hide personal reports and rankings |
-| `fs!stats hidden` | Enable counting while keeping personal reports and rankings hidden |
-| `fs!stats optin` | Enable counting and make all retained personal statistics visible again |
+| `fs!privacy` | Check your current settings |
+| `fs!optout` | Stop counting new activity and hide personal reports and rankings |
+| `fs!hidden` | Enable counting while keeping personal reports and rankings hidden |
+| `fs!optin` | Enable counting and make all retained personal statistics visible again |
 
 When hidden, nobody can request your personal reports, including you. Opting out stops any active voice timer immediately. While opted out, your messages, voice time, screen sharing, joins and departures do not contribute to server totals or heatmaps. The current server member count still comes from Fluxer.
 
-Earlier activity stays in server totals until it expires. Previously posted images remain in chat. Resuming collection does not fill in gaps. If you resume during a call, counting starts at the next voice state update. Older installations migrate existing opt-outs to stopped collection on upgrade.
+Earlier activity stays in server totals until it expires. Hiding your stats leaves previously posted report images in the channel. Resuming collection does not fill in gaps. If you resume during a call, counting starts at the next voice state update.
 
 ## Collection and visibility
 
@@ -81,4 +105,4 @@ Earlier activity stays in server totals until it expires. Previously posted imag
 - Regular messages and replies count. Direct messages, bot messages, webhooks and statistics commands are excluded. Deleting a message does not reduce its count.
 - Voice time includes muted and solo sessions. Flusta saves progress every 30 seconds, on departure, when a report runs and during a normal shutdown. After reconnecting it resumes from the current voice state. Switching channels and reconnecting do not count as new sessions.
 - Flusta tracks screen sharing duration. It does not capture audio or video. Joins and departures count events, including repeated visits. Bots can appear in membership counts and in voice totals when Flusta cannot identify them as bots.
-- SQLite stores dates, server, user and channel IDs, counts and durations. It does not store message bodies or display names. While running, Flusta removes daily and hourly records older than the most recent 365 calendar days, including today in JST. Deleted history cannot be restored. Privacy settings and associated IDs persist separately. Operators should restrict database access and explain collection and retention to members.
+- Flusta keeps up to 366 days of server, user and channel IDs with activity counts and durations in 15-minute intervals. The extra UTC day preserves the start of the first day in the server’s time zone. Reports cover at most 365 local calendar days. Flusta does not store message text or display names. Privacy settings and associated IDs persist separately.

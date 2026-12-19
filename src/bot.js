@@ -1,9 +1,11 @@
-import { mkdirSync } from 'node:fs';
+import { PostgresStats, poolFor } from './postgres.js';
+import { ImageCache, Renderer, GuildJobs } from './jobs.js';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Stats } from './stats.js';
 import { createHandler } from './commands.js';
-import { aboutMenu, connect, discover, prepareCard, send } from './gateway.js';
+import { aboutMenu, connect, deliver, discover, prepareCard } from './gateway.js';
 
 const env = process.env;
 const token = env.FLUXER_TOKEN?.trim().replace(/^Bot\s+/i, '');
@@ -19,23 +21,39 @@ async function main() {
   }
   if (!token || token.startsWith('flx_')) throw Error('.env の FLUXER_TOKEN にBotトークンを設定してください。');
   const path = env.DB_PATH || './data/stats.sqlite';
-  mkdirSync(dirname(path), { recursive: true });
-  const stats = new Stats(path);
+  if(!env.DATABASE_URL)mkdirSync(dirname(path), { recursive: true });
+  const stats = env.DATABASE_URL
+    ? await new PostgresStats(poolFor(env.DATABASE_URL),env.FLUSTA_TIMEZONE||'Asia/Tokyo').init(existsSync(path))
+    : new Stats(path);
+  console.log(env.DATABASE_URL?'PostgreSQL · UTC 15 min':'SQLite · JST');
+  const jobs=new GuildJobs();
+  const images=new ImageCache(32*1024*1024,60000);
+  const pictures=new ImageCache(8*1024*1024,300000);
+  const renderer=new Renderer();
   const runtime={};
   const menu=aboutMenu(token,fetch,runtime);
   const handle = createHandler(stats, { runtime, reports: ids(env.REPORT_CHANNELS), excluded: ids(env.EXCLUDE_CHANNELS) });
-  const disconnect = () => stats.flush(Date.now(), undefined, true);
-  const timer = setInterval(() => stats.flush(Date.now()), 30000);
-  function stop() {
-    disconnect();
-    stats.db.close();
-    process.exit(0);
+  let stopping=false;
+  function fail(error){
+    console.error('Database write failed',error.code || error.name);
+    process.exit(1);
   }
+  const disconnect = () => stats.flush(Date.now(), undefined, true)?.catch(fail);
+  const timer = setInterval(() => stats.flush(Date.now())?.catch(fail), 30000);
+  const writer = stats.drain && setInterval(()=>stats.drain().catch(fail),1000);
+  async function close(){
+    if(stopping)return;
+    stopping=true;
+    clearInterval(timer);
+    clearInterval(writer);
+    if(stats.close)await stats.close();
+    else {disconnect();stats.db.close();}
+    await renderer.close();
+  }
+  function stop(){close().then(()=>process.exit(0),fail);}
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   let delay = 2000;
-  let queue = Promise.resolve();
-  let queued = 0;
   try {
     while (true) {
       const endpoints = await discover(origin).catch(error => {
@@ -51,18 +69,40 @@ async function main() {
               return;
             }
             if (event === 'READY') console.log('接続完了 ｜ サーバー数', data.guilds.length);
-            const reply = handle(event, data);
-            if (!reply || queued >= 30) return;
-            queued++;
-            const version=stats.visibilityVersion.get(data.guild_id);
-            const current=()=>version===stats.visibilityVersion.get(data.guild_id);
-            queue = queue.then(() => current() && (reply.embed ? reply : prepareCard(endpoints,token,reply)))
-              .then(payload => payload && current() && send(endpoints.api, token, data.channel_id, data.id, payload,fetch,current))
-              .then(id=>{
-                if(id && reply.view==='about')menu.open(endpoints.api,data.channel_id,id,data.author.id,reply.page)
-                  .catch(error=>console.warn(error.message));
-              })
-              .catch(error => console.error(error.message)).finally(() => queued--);
+            if(stopping)return;
+            const guild=data.guild_id??data.id;
+            const before=stats.visibilityVersion.get(guild);
+            const reply=handle(event,data);
+            const version=stats.visibilityVersion.get(guild);
+            if(before!==version){
+              images.invalidate(guild);
+              pictures.invalidate(guild);
+            }
+            if(!reply){
+              if(event==='GUILD_CREATE'||event==='GUILD_SYNC'||event==='GUILD_DELETE')stats.pending?.catch(fail);
+              return;
+            }
+            const saved=stats.drain?.();
+            saved?.catch(fail);
+            const current=()=>!stopping && version===stats.visibilityVersion.get(guild);
+            jobs.enqueue(guild,async()=>{
+              await saved;
+              if(!current())return;
+              const scope=guild+'/'+(version??0)+'/';
+              const key=reply.cacheKey && scope+reply.cacheKey;
+              let payload=reply.embed?reply:key && images.get(key);
+              if(!payload){
+                const card=reply.load?await reply.load():reply;
+                if(!current())return;
+                payload=await prepareCard(endpoints,token,card,fetch,{renderer,pictures,scope});
+                if(!current())return;
+                if(key)images.set(key,payload);
+              }
+              const {id,channel}=await deliver(endpoints.api,token,data,reply,payload,fetch,current);
+              if(id && reply.picker)menu.openZone(endpoints.api,channel,id,data.author.id,reply.picker)
+                .catch(error=>console.warn(error.message));
+              if(id && reply.view==='about')await menu.open(endpoints.api,data.channel_id,id,data.author.id,reply.page,reply.lang,reply.zone);
+            });
           }
         });
         console.warn('Gateway 切断 ｜',result.reason,'｜ 接続開始から',Math.round(result.elapsed/1000),'秒');
@@ -74,9 +114,7 @@ async function main() {
       delay = Math.min(delay * 2, 60000);
     }
   } finally {
-    clearInterval(timer);
-    disconnect();
-    stats.db.close();
+    await close();
   }
 }
 

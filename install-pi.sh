@@ -58,8 +58,9 @@ install -d -m 755 "$app/src" "$app/assets" "$app/assets/fonts"
 install -m 644 assets/fonts/*.ttf assets/fonts/*-OFL.txt "$app/assets/fonts/"
 install -m 644 assets/Flusta.svg "$app/assets/"
 install -m 644 package.json "$app/"
-install -m 644 src/{bot,commands,cards,icons,fonts,gateway,stats}.js "$app/src/"
+install -m 644 src/{bot,commands,cards,icons,fonts,gateway,stats,i18n,jobs,migrate,postgres,render-worker,report,zones}.js src/schema.sql "$app/src/"
 install -m 644 deploy/fluxer-stat.service /etc/systemd/system/fluxer-stat.service
+install -m 644 deploy/fluxer-stat-migrate.service /etc/systemd/system/fluxer-stat-migrate.service
 systemctl daemon-reload
 systemctl enable fluxer-stat.service
 systemctl reset-failed fluxer-stat.service || true

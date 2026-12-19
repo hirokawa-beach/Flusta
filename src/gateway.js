@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { loadImage } from '@napi-rs/canvas';
 import { render } from './cards.js';
 import { about } from './commands.js';
+import { zoneButtons } from './zones.js';
 
 export async function discover(origin) {
   const url = new URL('/.well-known/fluxer', origin);
@@ -18,7 +19,7 @@ export async function discover(origin) {
   return { gateway, api: api.href.replace(/\/$/, '') + '/v1', media:endpoints.media };
 }
 
-export async function prepareCard({api,media},token,card,request=fetch) {
+export async function prepareCard({api,media},token,card,request=fetch,{renderer,pictures,scope=""}={}) {
   // Resolve missing names after a restart, without storing member profiles on disk.
   async function member(id) {
     if (!/^\d+$/.test(id)) return;
@@ -40,12 +41,19 @@ export async function prepareCard({api,media},token,card,request=fetch) {
   }
   async function picture(path,hash) {
     if (!media?.startsWith('https://') || !/^[a-zA-Z0-9_-]+$/.test(hash||'')) return;
+    const key=scope+path+'/'+hash;
+    const decode=bytes=>renderer?bytes:loadImage(bytes);
     try {
+      const cached=pictures?.get(key);
+      if(cached)return await decode(cached);
       const response=await request(`${media.replace(/\/$/,'')}/${path}/${hash}.png?size=128`,
         {redirect:'error',signal:AbortSignal.timeout(2500)});
       if (response.ok && response.headers.get('content-type')?.startsWith('image/png')) {
         const bytes=Buffer.from(await response.arrayBuffer());
-        if (bytes.length<1048576 && bytes.subarray(1,4).toString()==='PNG') return await loadImage(bytes);
+        if (bytes.length<1048576 && bytes.subarray(1,4).toString()==='PNG') {
+          pictures?.set(key,bytes);
+          return await decode(bytes);
+        }
       } else await response.body?.cancel();
     } catch { /* Fall back to the initial on the card. */ }
   }
@@ -70,14 +78,41 @@ export async function prepareCard({api,media},token,card,request=fetch) {
       if(image) avatars.set(id,image);
     }));
   }
-  return render(card,await header,avatars);
+  return renderer?renderer.render(card,await header,avatars):render(card,await header,avatars);
 }
 
 export async function send(api, token, channel, messageId, payload, request = fetch, current = () => true) {
   if (!messageId) throw Error('返信先のメッセージIDがありません');
+  return postMessage(api,token,channel,messageId,payload,request,current);
+}
+
+export async function deliver(api,token,message,reply,payload,request=fetch,current=()=>true){
+  const channel=message.channel_id;
+  if(!reply.direct)return {channel,id:await send(api,token,channel,message.id,payload,request,current)};
+  if(!current())return {};
+  try{
+    const response=await request(api+'/users/@me/channels',{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),
+      headers:{Authorization:'Bot '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({recipient_id:message.author.id})
+    });
+    if(!response.ok){await response.body?.cancel();throw Error('DM HTTP '+response.status);}
+    const dm=await response.json();
+    if(dm.type!==1 || !/^\d+$/.test(dm.id) || dm.id===channel)throw Error('Invalid DM channel');
+    const id=await postMessage(api,token,dm.id,null,payload,request,current);
+    return {channel:dm.id,id};
+  }catch{
+    // Never attach the private response or its menu to a public fallback.
+    const description=reply.lang==='en'?'I couldn’t send a DM. Check your DM settings.':'DMを送信できませんでした。受信設定を確認してください。';
+    await send(api,token,channel,message.id,{embed:{description}},request,current);
+    return {};
+  }
+}
+
+async function postMessage(api,token,channel,messageId,payload,request,current){
   const headers={Authorization:'Bot '+token};
   const reply={
-    message_reference:{type:0,message_id:messageId,channel_id:channel},
+    message_reference:messageId?{type:0,message_id:messageId,channel_id:channel}:undefined,
     allowed_mentions:{parse:[],replied_user:false}
   };
   let body;
@@ -110,32 +145,66 @@ export async function send(api, token, channel, messageId, payload, request = fe
 export function aboutMenu(token, request=fetch,runtime={}) {
   const sessions=new Map();
   const buttons=new Map([['📖','usage'],['🔒','privacy']]);
-  async function update(url,embed) {
+  async function update(url,embed,retries=2) {
     const response=await request(url,{
-      method:embed?'PATCH':'PUT',redirect:'error',signal:AbortSignal.timeout(6000),
+      method:embed===null?'DELETE':embed?'PATCH':'PUT',redirect:'error',signal:AbortSignal.timeout(6000),
       headers:{Authorization:'Bot '+token,...(embed?{'Content-Type':'application/json'}:{})},
       body:embed?JSON.stringify({embeds:[embed]}):undefined
     });
+    if(response.status===429 && retries){
+      const limit=await response.json();
+      await sleep(Math.ceil(1000*(Number(limit.retry_after)||1)));
+      return update(url,embed,retries-1);
+    }
     await response.body?.cancel();
-    if(!response.ok) throw Error('紹介メニュー HTTP '+response.status);
+    if(!response.ok) throw Error('メニュー HTTP '+response.status);
+  }
+  // Re-evaluate after each HTTP call in case the page changed during a rate limit.
+  function syncControls(s){
+    if(s.sync)return s.sync;
+    s.sync=(async()=>{
+      try{
+        while(true){
+          const desired=sessions.has(s.id)?s.picker.controls(s.index):[];
+          const remove=[...s.shown].find(e=>!desired.includes(e));
+          const emoji=remove??desired.find(e=>!s.shown.has(e));
+          if(!emoji)return;
+          await update(s.url+'/reactions/'+encodeURIComponent(emoji)+'/@me',remove?null:undefined);
+          if(remove)s.shown.delete(emoji);
+          else s.shown.add(emoji);
+        }
+      }catch(error){
+        if(sessions.delete(s.id))await update(s.url,{...s.picker.page(s.index),footer:{text:s.picker.example}});
+        throw error;
+      }
+    })().finally(()=>{s.sync=null;});
+    return s.sync;
   }
   function prune(){
     for(const [id,s] of sessions) if(s.until<=Date.now()) sessions.delete(id);
   }
   return {
-    async open(api,channel,id,user,page){
+    async openZone(api,channel,id,user,picker){
+      prune();
+      if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
+      const url=`${api}/channels/${channel}/messages/${id}`;
+      const s={id,channel,user,url,picker,index:0,shown:new Set(),until:Date.now()+300000};
+      sessions.set(id,s);
+      await syncControls(s);
+    },
+    async open(api,channel,id,user,page,lang='ja',zone){
       if(!id)return;
       prune();
       if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
       const url=`${api}/channels/${channel}/messages/${id}`;
-      const s={channel,user,page,url,until:Date.now()+300000,busy:false};
+      const s={channel,user,page,url,lang,zone,until:Date.now()+300000,busy:false};
       sessions.set(id,s);
       try{
         for(const emoji of buttons.keys())
           await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
       }catch(error){
         sessions.delete(id);
-        await update(url,{...about(s.page,runtime).embed,footer:{text:'fs!stats about usage　｜　fs!stats about privacy'}});
+        await update(url,{...about(s.page,runtime,s.lang,s.zone).embed,footer:{text:'fs!about usage  |  fs!about privacy'}});
         throw error;
       }
     },
@@ -143,6 +212,32 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       prune();
       const s=sessions.get(d.message_id);
       if(!s || s.channel!==d.channel_id || s.user!==d.user_id || d.emoji?.id)return;
+      if(s.picker){
+        const button=zoneButtons.findIndex(e=>e.replaceAll('️','')===d.emoji?.name?.replaceAll('️',''));
+        if(button<0 || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
+        if(s.busy || !s.picker.controls(s.index).includes(zoneButtons[button]))return;
+        if(button<8 || button===9){
+          const target=s.picker.navigate(s.index,button);
+          if(target===s.index)return;
+          s.busy=true;
+          try{
+            await update(s.url,s.picker.page(target));
+            s.index=target;
+          }finally{s.busy=false;}
+          await syncControls(s);
+          return;
+        }
+        // Only a new city reaction (or UTC on the region list) can save a setting.
+        if(event!=='MESSAGE_REACTION_ADD' || (s.index===0)!==(button===8))return;
+        s.busy=true;
+        try{
+          const next=await s.picker.select(s.index,button);
+          sessions.delete(d.message_id);
+          await update(s.url,next.embed);
+          await syncControls(s);
+        }finally{s.busy=false;}
+        return;
+      }
       const page=buttons.get(d.emoji?.name);
       if(!page || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
       s.next=(s.next??s.page)===page?'home':page;
@@ -151,7 +246,7 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       try{
         while(s.next!==s.page && sessions.has(d.message_id)){
           const target=s.next;
-          await update(s.url,about(target,runtime).embed);
+          await update(s.url,about(target,runtime,s.lang,s.zone).embed);
           s.page=target;
         }
       }finally{s.busy=false;s.next=undefined;}
