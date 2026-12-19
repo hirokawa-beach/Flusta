@@ -54,10 +54,12 @@ install -d -m 755 "$app"
 install -m 755 "$tmp/bin/node" "$app/node"
 cp -R "$tmp/build/node_modules" "$app/"
 chmod -R a+rX "$app/node_modules"
-install -d -m 755 "$app/fonts"
-install -m 644 fonts/*.ttf fonts/*-OFL.txt "$app/fonts/"
-install -m 644 package.json bot.js commands.js cards.js icons.js fonts.js Flusta.svg gateway.js stats.js "$app/"
-install -m 644 fluxer-stat.service /etc/systemd/system/fluxer-stat.service
+install -d -m 755 "$app/src" "$app/assets" "$app/assets/fonts"
+install -m 644 assets/fonts/*.ttf assets/fonts/*-OFL.txt "$app/assets/fonts/"
+install -m 644 assets/Flusta.svg "$app/assets/"
+install -m 644 package.json "$app/"
+install -m 644 src/{bot,commands,cards,icons,fonts,gateway,stats}.js "$app/src/"
+install -m 644 deploy/fluxer-stat.service /etc/systemd/system/fluxer-stat.service
 systemctl daemon-reload
 systemctl enable fluxer-stat.service
 systemctl reset-failed fluxer-stat.service || true

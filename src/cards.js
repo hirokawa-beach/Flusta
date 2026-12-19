@@ -4,7 +4,7 @@ import { drawIcon } from './icons.js';
 import { font } from './fonts.js';
 import { dateOf, dayOf, RETENTION_DAYS } from './stats.js';
 
-const logo = await loadImage(readFileSync(new URL('./Flusta.svg',import.meta.url)));
+const logo = await loadImage(readFileSync(new URL('../assets/Flusta.svg',import.meta.url)));
 
 const background='#191a1c', surface='#27282b', stroke='#404145';
 const white='#f5f5f5', dim='#d4d5d7', sea='#72cfbc', blue='#91b8ec';

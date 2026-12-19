@@ -1,5 +1,5 @@
 import { dayOf, dateOf, RETENTION_DAYS } from './stats.js';
-import pkg from './package.json' with { type: 'json' };
+import pkg from '../package.json' with { type: 'json' };
 
 import { statSync } from 'node:fs';
 

@@ -21,14 +21,14 @@
 
 ## Raspberry Pi OS 64bit
 
-ARM64 と systemd が必要です。インストーラーは Node.js と描画ライブラリを取得します。実行前に [install-pi.sh](../install-pi.sh) と [サービス設定](../fluxer-stat.service) を確認してください。
+ARM64 と systemd が必要です。インストーラーは Node.js と描画ライブラリを取得します。実行前に [install-pi.sh](../install-pi.sh) と [サービス設定](../deploy/fluxer-stat.service) を確認してください。
 
 **ソースを Pi に展開済みの場合** はプロジェクト直下で `sudo bash install-pi.sh` を実行します。
 
 **配布用アーカイブを使う場合** は `fluxer-stat-pi.tar.gz` を Pi のホームに転送します。ソースから作るには手元の PC で `npm run package:pi` を実行します。PowerShell での転送例です。ユーザー名とホスト名は実機に合わせてください。
 
 ```powershell
-scp .\fluxer-stat-pi.tar.gz ユーザー名@raspberrypi.local:~/
+scp .\dist\fluxer-stat-pi.tar.gz ユーザー名@raspberrypi.local:~/
 ```
 
 ラズパイの端末で以下を実行し、Botトークンの入力を求められたら貼り付けてEnterを押します。入力は画面に表示されません。
@@ -70,7 +70,7 @@ Node.js 22.13 以降と npm を使用します。プロジェクト直下で `np
 | FLUSTA_REGION | 公開する地域。例 `Japan`。空欄なら非表示 |
 | FLUXER_ORIGIN | 標準は `https://fluxer.com`。トークンの送信先を決めるので信頼できるインスタンスのみ指定 |
 
-紹介の最終更新日時は `bot.js` のファイル更新日時です。Pi版のインストーラーでは再インストール時に更新されます。Pingは直近のGatewayハートビートの応答時間、heapはNode.jsの使用中のヒープ容量です。稼働時間はBotの起動からの経過時間です。
+紹介の最終更新日時は `src/bot.js` のファイル更新日時です。Pi版のインストーラーでは再インストール時に更新されます。Pingは直近のGatewayハートビートの応答時間、heapはNode.jsの使用中のヒープ容量です。稼働時間はBotの起動からの経過時間です。
 
 ## 開発と配布
 
@@ -79,9 +79,9 @@ Node.js 22.13 以降で `npm ci` を実行してください。以下の操作�
 | コマンド | 用途 |
 | --- | --- |
 | `npm test` | 集計・画像生成・通信処理をテスト |
-| `npm run demo` | デモ画像の生成 |
-| `npm run icons` | [アイコン](../icons.js)を SVG と PNG に書き出す |
-| `npm run package:pi` | 運用者用の `fluxer-stat-pi.tar.gz` を作成 |
+| `npm run demo` → `dist/demo/` | デモ画像の生成 |
+| `npm run icons` → `dist/icons/` | [アイコン](../src/icons.js)を SVG と PNG に書き出す |
+| `npm run package:pi` → `dist/` | 運用者用の `fluxer-stat-pi.tar.gz` を作成 |
 
 ## 動作確認
 

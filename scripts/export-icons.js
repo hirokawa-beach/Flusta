@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
-import { drawIcon, glyphs } from './icons.js';
-import { font } from './fonts.js';
+import { drawIcon, glyphs } from '../src/icons.js';
+import { font } from '../src/fonts.js';
 
 const items=Object.entries(glyphs);
-const root=new URL('./icons/',import.meta.url);
+const root=new URL('../dist/icons/',import.meta.url);
 for(const kind of ['svg','png']) mkdirSync(new URL(kind+'/',root),{recursive:true});
 const save=(name,bytes)=>writeFileSync(new URL(name,root),bytes);
 for(const [key,[,path]] of items){

@@ -1,10 +1,12 @@
-import { Stats } from './stats.js';
-import { createHandler } from './commands.js';
-import { render } from './cards.js';
-import { writeFileSync } from 'node:fs';
+import { Stats } from '../src/stats.js';
+import { createHandler } from '../src/commands.js';
+import { render } from '../src/cards.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
-import { drawIcon } from './icons.js';
+import { drawIcon } from '../src/icons.js';
 
+const output = new URL('../dist/demo/', import.meta.url);
+mkdirSync(output, {recursive:true});
 const stats = new Stats();
 const handle = createHandler(stats);
 const now = Date.parse('2026-12-17T20:00:00+09:00');
@@ -51,7 +53,7 @@ users.slice(0,-1).forEach((user,i)=>{
 for (const [i, target] of ['server','top','daily','me','me daily','help','heatmap','voice','channels'].entries()) {
   const card=handle('MESSAGE_CREATE',{...message,content:'st!stats '+target}, now+i*3000);
   const filename='demo-'+target.replace(' ','-')+'.png';
-  writeFileSync(filename,render(card,undefined,avatars));
-  console.log(filename);
+  writeFileSync(new URL(filename,output),render(card,undefined,avatars));
+  console.log('dist/demo/'+filename);
 }
 stats.db.close();

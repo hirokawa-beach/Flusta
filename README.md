@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Flusta.png" alt="" width="88">
+  <img src="assets/Flusta.png" alt="" width="88">
 </p>
 
 <h1 align="center">Flusta</h1>
@@ -64,4 +64,4 @@
 
 [ソースからの起動・テスト・運用手順](docs/setup.md) · [Fluxer API ドキュメント](https://docs.fluxer.com/)
 
-英数字には [Inter](fonts/inter-OFL.txt)、日本語には [Noto Sans JP](fonts/notosansjp-OFL.txt) を使用しています。Google Fonts の可変フォントから生成した標準・太字の静的 TTF と、各フォントの SIL Open Font License 1.1 を同梱しています。
+英数字には [Inter](assets/fonts/inter-OFL.txt)、日本語には [Noto Sans JP](assets/fonts/notosansjp-OFL.txt) を使用しています。Google Fonts の可変フォントから生成した標準・太字の静的 TTF と、各フォントの SIL Open Font License 1.1 を同梱しています。

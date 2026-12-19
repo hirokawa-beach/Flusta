@@ -8,12 +8,12 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env bot.js",
+    "start": "node --env-file-if-exists=.env src/bot.js",
     "test": "node --test",
-    "demo": "node demo.js",
+    "demo": "node scripts/demo.js",
     "package:pi": "node scripts/package-pi.js",
-    "icons": "node export-icons.js",
-    "check": "node --env-file-if-exists=.env bot.js --check"
+    "icons": "node scripts/export-icons.js",
+    "check": "node --env-file-if-exists=.env src/bot.js --check"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1"

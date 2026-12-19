@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
-import { Stats, dayOf } from './stats.js';
-import { about, createHandler } from './commands.js';
-import { aboutMenu, connect, send, prepareCard } from './gateway.js';
-import { render, ticks } from './cards.js';
+import { Stats, dayOf } from '../src/stats.js';
+import { about, createHandler } from '../src/commands.js';
+import { aboutMenu, connect, send, prepareCard } from '../src/gateway.js';
+import { render, ticks } from '../src/cards.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 
 test('Flustaの紹介はメンション付きでも通知なしのEmbedで返信する',async t=>{

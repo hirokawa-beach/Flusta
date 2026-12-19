@@ -13,7 +13,7 @@ WorkingDirectory=/var/lib/fluxer-stat
 # DynamicUser may have no home directory. fonts.js registers bundled fonts.
 Environment=DISABLE_SYSTEM_FONTS_LOAD=1
 EnvironmentFile=/etc/fluxer-stat.env
-ExecStart=/opt/fluxer-stat/node /opt/fluxer-stat/bot.js
+ExecStart=/opt/fluxer-stat/node /opt/fluxer-stat/src/bot.js
 Restart=on-failure
 RestartSec=15
 UMask=0077
