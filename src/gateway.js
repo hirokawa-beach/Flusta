@@ -120,7 +120,7 @@ export function aboutMenu(token, request=fetch,runtime={}) {
   const buttons=new Map([['📖','usage'],['🔒','privacy']]);
   async function update(url,embed,retries=2) {
     const response=await request(url,{
-      method:embed?'PATCH':'PUT',redirect:'error',signal:AbortSignal.timeout(6000),
+      method:embed===null?'DELETE':embed?'PATCH':'PUT',redirect:'error',signal:AbortSignal.timeout(6000),
       headers:{Authorization:'Bot '+token,...(embed?{'Content-Type':'application/json'}:{})},
       body:embed?JSON.stringify({embeds:[embed]}):undefined
     });
@@ -132,6 +132,27 @@ export function aboutMenu(token, request=fetch,runtime={}) {
     await response.body?.cancel();
     if(!response.ok) throw Error('メニュー HTTP '+response.status);
   }
+  // Re-evaluate after each HTTP call in case the page changed during a rate limit.
+  function syncControls(s){
+    if(s.sync)return s.sync;
+    s.sync=(async()=>{
+      try{
+        while(true){
+          const desired=sessions.has(s.id)?s.picker.controls(s.index):[];
+          const remove=[...s.shown].find(e=>!desired.includes(e));
+          const emoji=remove??desired.find(e=>!s.shown.has(e));
+          if(!emoji)return;
+          await update(s.url+'/reactions/'+encodeURIComponent(emoji)+'/@me',remove?null:undefined);
+          if(remove)s.shown.delete(emoji);
+          else s.shown.add(emoji);
+        }
+      }catch(error){
+        if(sessions.delete(s.id))await update(s.url,{...s.picker.page(s.index),footer:{text:s.picker.example}});
+        throw error;
+      }
+    })().finally(()=>{s.sync=null;});
+    return s.sync;
+  }
   function prune(){
     for(const [id,s] of sessions) if(s.until<=Date.now()) sessions.delete(id);
   }
@@ -140,20 +161,9 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       prune();
       if(sessions.size>=100)sessions.delete(sessions.keys().next().value);
       const url=`${api}/channels/${channel}/messages/${id}`;
-      sessions.set(id,{channel,user,url,picker,index:0,until:Date.now()+300000});
-      try{
-        for(const emoji of zoneButtons){
-          if(!sessions.has(id))return;
-          await update(url+'/reactions/'+encodeURIComponent(emoji)+'/@me');
-        }
-      }catch(error){
-        const session=sessions.get(id);
-        if(session && !session.busy){
-          sessions.delete(id);
-          await update(url,{...picker.page(session.index),footer:{text:picker.example}});
-        }
-        throw error;
-      }
+      const s={id,channel,user,url,picker,index:0,shown:new Set(),until:Date.now()+300000};
+      sessions.set(id,s);
+      await syncControls(s);
     },
     async open(api,channel,id,user,page,lang='ja',zone){
       if(!id)return;
@@ -178,15 +188,16 @@ export function aboutMenu(token, request=fetch,runtime={}) {
       if(s.picker){
         const button=zoneButtons.findIndex(e=>e.replaceAll('️','')===d.emoji?.name?.replaceAll('️',''));
         if(button<0 || !['MESSAGE_REACTION_ADD','MESSAGE_REACTION_REMOVE'].includes(event))return;
-        if(s.busy)return;
+        if(s.busy || !s.picker.controls(s.index).includes(zoneButtons[button]))return;
         if(button<8 || button===9){
-          const target=button===9?0:button+1;
+          const target=s.picker.navigate(s.index,button);
           if(target===s.index)return;
           s.busy=true;
           try{
             await update(s.url,s.picker.page(target));
             s.index=target;
           }finally{s.busy=false;}
+          await syncControls(s);
           return;
         }
         // Only a new city reaction (or UTC on the region list) can save a setting.
@@ -196,6 +207,7 @@ export function aboutMenu(token, request=fetch,runtime={}) {
           const next=await s.picker.select(s.index,button);
           sessions.delete(d.message_id);
           await update(s.url,next.embed);
+          await syncControls(s);
         }finally{s.busy=false;}
         return;
       }

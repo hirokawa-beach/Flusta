@@ -66,15 +66,43 @@ test('personal defaults follow each server until overridden',()=>{
 test('city clocks show seasonal offsets and fractional hours',()=>{
   const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en');
   const summer=Date.UTC(2026,6,1,12);
-  assert.match(picker.page(7,summer).description,/Tokyo \(UTC\+9\)/);
-  assert.match(picker.page(3,summer).description,/London \(UTC\+1\)/);
-  assert.match(picker.page(3,Date.UTC(2026,0,1)).description,/London \(UTC\+0\)/);
-  assert.match(picker.page(5,summer).description,/Kathmandu \(UTC\+5:45\)/);
+  assert.match(picker.page(7,summer).description,/UTC\+9\*\*\nTokyo/);
+  assert.match(picker.page(3,summer).description,/UTC\+1\*\*\nLondon/);
+  assert.match(picker.page(3,Date.UTC(2026,0,1)).description,/UTC\+0\*\*\nLondon/);
+  assert.match(picker.page(5,summer).description,/UTC\+5:45\*\*\nKathmandu/);
+});
+test('each region fits on one screen and each group saves its representative zone',async()=>{
+  const zones=new Set();
+  const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en',id=>{
+    assert.ok(id);
+    assert.ok(!zones.has(id),id);
+    zones.add(id);
+    return true;
+  });
+  for(let region=0;region<8;region++){
+    const page=picker.navigate(0,region);
+    assert.equal(picker.navigate(page,9),0);
+    assert.equal(picker.navigate(page,region),page);
+    const count=picker.controls(page).length-2;
+    assert.ok(count>=1 && count<=5);
+    assert.equal(picker.page(page).description.split('**UTC').length-1,count);
+    for(let button=10;button<10+count;button++)await picker.select(page,button);
+  }
+  assert.equal(zones.size,31);
+  assert.equal(picker.controls(8).length-2,4);
+  assert.match(picker.page(1,Date.UTC(2026,6,1)).description,/UTC-7\*\*\nPhoenix/);
+  assert.match(picker.page(1,Date.UTC(2026,6,1)).description,/UTC-6\*\*\nDenver/);
 });
 test('city menu restricts selection to the requester and rechecks server ownership',async()=>{
-  const writes=[],edits=[];
+  const writes=[],edits=[],shown=new Set();
   const stats={language:()=> 'ja',setZone:(...args)=>writes.push(args),drain:async()=>{}};
   const menu=aboutMenu('test',async(url,opts)=>{
+    if(!opts.body){
+      assert.ok(url.endsWith('/@me'));
+      const symbol=decodeURIComponent(url.split('/').at(-2));
+      if(opts.method==='PUT')shown.add(symbol);
+      else {assert.equal(opts.method,'DELETE');shown.delete(symbol);}
+    }
     if(opts.body)edits.push(JSON.parse(opts.body).embeds[0].description);
     return new Response(null,{status:204});
   });
@@ -88,18 +116,28 @@ test('city menu restricts selection to the requester and rechecks server ownersh
     message_id:id,user_id:who,channel_id:channel,emoji:{name}
   });
   await open('fs!stats tz','1');
+  assert.equal(shown.size,9);
   await react('1','2️⃣','other');
   assert.equal(writes.length,0);
   await react('1','7️⃣');
-  assert.match(edits.at(-1),/ソウル/);
+  assert.deepEqual([...shown],['7️⃣','🔴','🔷','⏮️']);
+  assert.match(edits.at(-1),/東京・ソウル/);
+  await react('1','7️⃣',user,'MESSAGE_REACTION_REMOVE');
+  assert.match(edits.at(-1),/上海・北京/);
   await react('1','⏮️');
   assert.match(edits.at(-1),/地域を選択/);
+  assert.equal(shown.size,9);
+  await react('1','1️⃣');
+  await react('1','1️⃣',user,'MESSAGE_REACTION_REMOVE');
+  assert.match(edits.at(-1),/フェニックス/);
+  await react('1','⏮️',user,'MESSAGE_REACTION_REMOVE');
   await react('1','3️⃣');
   assert.match(edits.at(-1),/ロンドン/);
   await react('1','🔴',user,'MESSAGE_REACTION_REMOVE');
   assert.equal(writes.length,0);
   await react('1','🔴');
   await react('1','🔷');
+  assert.equal(shown.size,0);
   assert.deepEqual(writes,[[guild,user,'Europe/London']]);
   await open('fs!stats tz server','2');
   info.owner='other';
