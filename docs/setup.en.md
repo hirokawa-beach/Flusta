@@ -55,6 +55,8 @@ Repeat the installation steps with the new source or archive to update. Reinstal
 
 ## Migrate an existing Pi to PostgreSQL
 
+When upgrading from a development build with personal time zones, startup removes obsolete member time zones from PostgreSQL. Server time zones, language preferences, visibility and collection settings are preserved.
+
 Install the updated application first. With `DATABASE_URL` empty, Flusta still uses SQLite and JST. Check your existing reports and tell members about the new 15-minute per-user and per-channel totals before switching.
 
 1. Create an empty, dedicated database. The following setup uses local peer authentication and the systemd user `fluxer-stat`. If a role or database already exists, inspect it before proceeding.

@@ -22,7 +22,7 @@ test('server time zone changes require ownership, Administrator or Manage Server
   const handle=createHandler(stats);
   let now=Date.now();
   const send=(suffix='',roles=['42'])=>handle('MESSAGE_CREATE',{...msg,author:{id:user,username:'member'},
-    member:{roles},content:'fs!stats tz server '+suffix},now+=3000);
+    member:{roles},content:'fs!stats tz '+(suffix==='reset'?'reset':'set '+suffix)},now+=3000);
   handle('GUILD_CREATE',{id:guild,owner_id:'1',roles:[{id:'42',permissions:'32'}]});
   assert.equal(send('UTC').zone,'UTC');
   assert.equal(send('reset').zone,'Asia/Tokyo');
@@ -45,26 +45,28 @@ test('server time zone changes require ownership, Administrator or Manage Server
   handle('GUILD_ROLE_DELETE',{guild_id:guild,role_id:'42'});
   assert.equal(send('reset').error,'owner');
 });
-test('personal defaults follow each server until overridden',()=>{
+test('one server zone for every viewer, independent of language and other servers',()=>{
   const stats=new PostgresStats({});
   const run=(args='',id='45',g=guild)=>command(stats,{...msg,guild_id:g,author:{id},content:'fs!stats tz '+args},Date.now(),meta);
   assert.equal(run().zone,'Asia/Tokyo');
-  assert.equal(run('server').picker,undefined);
-  assert.equal(run('server UTC').error,'owner');
-  assert.equal(run('server UTC',user).zone,'UTC');
-  assert.equal(run('server reset').error,'owner');
-  assert.match(run().embed.description,/サーバーに連動中 · UTC/);
-  assert.equal(run('UTC').followsServer,false);
-  run('server Europe/London',user);
+  assert.equal(run('',user).picker,undefined);
+  assert.equal(run('set').error,'owner');
+  assert.equal(run('set UTC').error,'owner');
+  assert.equal(run('set UTC',user).zone,'UTC');
+  assert.equal(run('reset').error,'owner');
+  assert.equal(run('Europe/London',user).error,'invalidZone');
+  assert.equal(run('reset extra',user).error,'invalidZone');
   assert.equal(run().zone,'UTC');
-  assert.equal(run('','46').zone,'Europe/London');
-  assert.equal(run('reset').zone,'Europe/London');
+  stats.setLanguage(guild,'45','en');
+  assert.equal(run('set Europe/London',user).zone,'Europe/London');
+  assert.equal(run().zone,'Europe/London');
   assert.equal(run('','45','5').zone,'Asia/Tokyo');
-  run('server reset',user);
+  run('reset',user);
   assert.equal(run().zone,'Asia/Tokyo');
+  assert.equal(run().lang,'en');
 });
 test('city clocks show seasonal offsets and fractional hours',()=>{
-  const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en');
+  const picker=zonePicker({zone:'UTC'},'en');
   const summer=Date.UTC(2026,6,1,12);
   assert.match(picker.page(7,summer).description,/UTC\+9\*\*\nTokyo/);
   assert.match(picker.page(3,summer).description,/UTC\+1\*\*\nLondon/);
@@ -73,7 +75,7 @@ test('city clocks show seasonal offsets and fractional hours',()=>{
 });
 test('each region fits on one screen and each group saves its representative zone',async()=>{
   const zones=new Set();
-  const picker=zonePicker({zone:'UTC',guildZone:'UTC'},'en',id=>{
+  const picker=zonePicker({zone:'UTC'},'en',id=>{
     assert.ok(id);
     assert.ok(!zones.has(id),id);
     zones.add(id);
@@ -115,7 +117,7 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   const react=(id,name,who=user,event='MESSAGE_REACTION_ADD')=>menu.react(event,{
     message_id:id,user_id:who,channel_id:channel,emoji:{name}
   });
-  await open('fs!stats tz','1');
+  await open('fs!stats tz set','1');
   assert.equal(shown.size,9);
   await react('1','2️⃣','other');
   assert.equal(writes.length,0);
@@ -138,8 +140,8 @@ test('city menu restricts selection to the requester and rechecks server ownersh
   await react('1','🔴');
   await react('1','🔷');
   assert.equal(shown.size,0);
-  assert.deepEqual(writes,[[guild,user,'Europe/London']]);
-  await open('fs!stats tz server','2');
+  assert.deepEqual(writes,[[guild,'Europe/London']]);
+  await open('fs!stats tz set','2');
   info.owner='other';
   await react('2','9️⃣');
   assert.match(edits.at(-1),/所有者/);
@@ -169,16 +171,22 @@ test('PostgreSQL migration, calendar reports and privacy',async t=>{
   assert.equal(s.stopped(guild,'67'),true);
   assert.equal(s.language(guild,user),'en');
   const run=(content,now=start,author=msg.author)=>command(s,{...msg,author,content:'fs!stats '+content},now,meta);
-  assert.equal(run('tz server UTC',start,{id:'45'}).error,'owner');
-  assert.equal(run('tz server UTC').zone,'UTC');
-  assert.equal(run('tz America/New_York').zone,'America/New_York');
+  assert.equal(run('tz set UTC',start,{id:'45'}).error,'owner');
+  assert.equal(run('tz set UTC').zone,'UTC');
+  assert.equal(run('tz set America/New_York').zone,'America/New_York');
   assert.equal(run('tz bad/zone').error,'invalidZone');
   assert.equal(run('tz').zone,'America/New_York');
-  assert.equal(run('tz server').zone,'UTC');
+  assert.equal(run('tz',start,{id:'45'}).zone,'America/New_York');
   await s.drain(start);
+  await pool.query("UPDATE fl_settings SET zone='Asia/Tokyo' WHERE uid<>0");
+  await pool.query("INSERT INTO fl_settings(guild,uid,zone) VALUES ($1,123,'Europe/London')",[guild]);
   const restored=await new PostgresStats(pool).init();
-  assert.equal(restored.zone(guild,user),'America/New_York');
-  assert.equal(restored.zone('5',user),'Asia/Tokyo');
+  assert.equal(restored.setting(guild,'123'),undefined);
+  assert.equal(restored.language(guild,user),'en');
+  assert.equal(restored.stopped(guild,'67'),true);
+  assert.equal(restored.setting(guild,user).zone,null);
+  assert.equal(restored.zone(guild),'America/New_York');
+  assert.equal(restored.zone('5'),'Asia/Tokyo');
   s.message(guild,user,channel,start);
   s.message(guild,'67',channel,start);
   s.voice(guild,user,channel,start,true);
@@ -199,7 +207,10 @@ test('PostgreSQL migration, calendar reports and privacy',async t=>{
   assert.equal((await run('top 2',now).load()).rows[0].id,user);
   assert.equal((await run('channels 2',now).load()).rows[0].msgs,2);
   assert.equal((await run('heatmap 2',now).load()).cells.reduce((sum,x)=>sum+x.ms,0),3660000);
-  run('tz server America/New_York',now);
+  const other=await run('<@'+user+'> 2',now,{id:'45'}).load();
+  assert.equal(other.zone,me.zone);
+  assert.equal(other.end,me.end);
+  assert.equal(other.postsRank,me.postsRank);
   const heat=await run('heatmap 1',now).load();
   assert.equal(heat.cells.length,1);
   assert.equal(heat.cells[0].hour,1); // Two occurrences of 01:00 during fall-back.
@@ -215,10 +226,9 @@ test('PostgreSQL migration, calendar reports and privacy',async t=>{
   assert.equal(report.totals.msgs,1);
   assert.equal(report.totals.ms,3605000);
   run('optin',now+8000);
-  run('tz server reset',now+8000);
   assert.equal(run('tz reset',now+8000).zone,'Asia/Tokyo');
   const midnight=Date.parse('2026-11-02T18:15:00Z');
-  run('tz Asia/Kathmandu',midnight);
+  run('tz set Asia/Kathmandu',midnight);
   s.voice(guild,user,channel,midnight-120000);
   s.voice(guild,user,null,midnight+120000);
   const day=await run('me daily 1',midnight+120000).load();
@@ -269,7 +279,7 @@ test('PNG worker decodes cached pictures and handles time zone replies',async t=
     assert.equal(png.readUInt32BE(20),1128);
   }
   assert.equal(count,1);
-  const tz=command(stats,{...msg,content:'fs!stats tz UTC'},Date.now());
+  const tz=command(stats,{...msg,content:'fs!stats tz set UTC'},Date.now());
   assert.equal(tz.error,'sqlite');
   assert.equal((await renderer.render(tz,null,new Map())).readUInt32BE(16),1500);
 });

@@ -37,12 +37,12 @@ export function about(page='home',runtime={},lang='ja',zone='Asia/Tokyo') {
         {name:'Data collection',value:`PostgreSQL stores 15-minute totals in UTC. Legacy records use JST. Flusta stores server, member and channel IDs with message counts, voice and screen sharing time, joins and departures for the last ${RETENTION_DAYS} days. It does not store message text, audio or video.`},
         {name:'Visibility',value:'Member reports and rankings are public by default. Reports can include channels that viewers cannot access.'},
         {name:'Your settings',value:'`fs!stats optout` Stop collection and hide your reports and rankings.\n`fs!stats hidden` Count activity but hide your reports and rankings.\n`fs!stats optin` Count activity and publish retained statistics.\n`fs!stats privacy` Check your settings.'},
-        {name:'After opting out',value:'Privacy, language and time zone settings persist with your user and server IDs. Earlier activity stays in totals until it expires. Posted images remain in chat. New activity does not count toward server totals.'}
+        {name:'After opting out',value:'Privacy and language settings persist with your user and server IDs. Earlier activity stays in totals until it expires. Posted images remain in chat. New activity does not count toward server totals.'}
       ]:[
         {name:'集計と保存',value:`PostgreSQL版はUTCの15分単位、旧記録はJSTで集計します。統計の表示に使うサーバー・ユーザー・チャンネルのID、投稿数、通話・画面共有時間、入退室などの集計値を直近${RETENTION_DAYS}日分保存します。投稿本文・音声・映像は保存しません。`},
         {name:'公開範囲',value:'初期設定では個人統計とランキングは公開です。返信先を見られる人には、本人が閲覧できないチャンネルの統計も表示される場合があります。'},
         {name:'集計と公開の設定',value:'`fs!stats optout` 集計を停止し、個人統計とランキングを非公開にします。\n`fs!stats hidden` 集計を有効にして、個人統計とランキングを非公開にします。\n`fs!stats optin` 集計を有効にして、保存期間内の統計を公開します。\n`fs!stats privacy` 現在の設定を確認します。'},
-        {name:'停止後の扱い',value:'公開設定・言語・時間帯と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
+        {name:'停止後の扱い',value:'公開設定・言語と対象IDはサーバーごとに保持します。停止前の記録は保存期限まで全体集計に残り、送信済みの画像は削除されません。停止中の活動は全体集計にも加算しません。'}
       ];
     }
     embed.footer={text:en?'📖 Help   🔒 Privacy policy   •   Select the same reaction again to go back':'📖 使い方　🔒 プライバシーポリシー　•　同じ絵文字でもう一度押すと概要へ'};
@@ -64,7 +64,7 @@ export function command(stats, message, now, meta = {},runtime) {
   if(args[0]==='lang' && args.length===2)stats.setLanguage(guild,id,args[1]);
   const lang=stats.language(guild,id);
   const reply=buildReport(stats,message,now,meta,runtime,args,lang);
-  if((reply.view==='privacy' && !reply.blocked) || (reply.view==='timezone' && !reply.server)){
+  if(reply.view==='privacy' && !reply.blocked){
     reply.direct=true;
     reply.guildName=meta.name||guild;
   }
@@ -77,35 +77,31 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
   if(args[0]==='tz'){
     const canManage=()=>meta.owner===requester || !!(meta.zoneManagerRoles?.has(guild) ||
       meta.users?.get(requester)?.roles?.some(role=>meta.zoneManagerRoles?.has(role)));
-    const server=args[1]==='server';
-    const input=args[server?2:1];
-    const key=server?'0':requester;
-    let error;
-    if(input){
-      const zone=canonicalZone(input);
-      if(!stats.setZone)error='sqlite';
-      else if(server && !canManage())error='owner';
-      else if(args.length!==(server?3:2)||(!zone && input!=='reset'))error='invalidZone';
-      else stats.setZone(guild,key,zone);
-    }
-    const result={view:'timezone',error,server,zone:stats.zone?.(guild,key)??'Asia/Tokyo',
-      guildZone:stats.zone?.(guild)??'Asia/Tokyo',
-      followsServer:!server && !!stats.setZone && !stats.setting?.(guild,requester)?.zone};
-    if(!input && stats.setZone && (!server || canManage())){
-      result.picker=zonePicker({...result,guildName:meta.name||guild},lang,async zone=>{
-        if(server && !canManage())return false;
+    const [,action,input]=args;
+    const result={view:'timezone',zone:stats.zone?.(guild)??'Asia/Tokyo'};
+    if(!action)return result;
+    if(!stats.setZone)return {...result,error:'sqlite'};
+    if(!canManage())return {...result,error:'owner'};
+    if(action==='set' && args.length===2){
+      result.picker=zonePicker(result,lang,async zone=>{
+        if(!canManage())return false;
         if(!zone)throw Error('Unknown time zone');
-        stats.setZone(guild,key,zone);
+        stats.setZone(guild,zone);
         await stats.drain();
         return true;
       });
       result.embed=result.picker.page(0,now);
+      return result;
     }
-    return result;
+    const reset=action==='reset' && args.length===2;
+    const zone=action==='set' && args.length===3?canonicalZone(input):null;
+    if(!reset && !zone)return {...result,error:'invalidZone'};
+    stats.setZone(guild,zone);
+    return {...result,zone:stats.zone(guild)};
   }
   if(args[0]==='lang')return {view:'language',invalid:args.length>2 || (args.length===2 && !['ja','en'].includes(args[1]))};
   if(['about','info'].includes(args[0]) && (args.length===1 ||
-      (args.length===2 && ['usage','data','privacy'].includes(args[1])))) return about(args[1]==='data'?'privacy':args[1],runtime,lang,stats.zone?.(guild,requester));
+      (args.length===2 && ['usage','data','privacy'].includes(args[1])))) return about(args[1]==='data'?'privacy':args[1],runtime,lang,stats.zone?.(guild));
   if(args.length===1 && ['optout','optin','hidden','privacy'].includes(args[0])){
     const id=message.author.id;
     if(args[0]!=='privacy')stats.setPrivacy(guild,id,args[0],now);
@@ -120,7 +116,7 @@ function buildReport(stats,message,now,meta,runtime,args,lang) {
   if (days < 1 || days > 90 || args.length > 1 || (!uid && target !== 'server' && !((ranking||target==='heatmap') && !daily)))
     return { view:'help' };
   if(uid && stats.hidden(guild,uid)) return {view:'privacy',blocked:true};
-  const zone=stats.zone?.(guild,uid?requester:undefined)??'Asia/Tokyo';
+  const zone=stats.zone?.(guild)??'Asia/Tokyo';
   const end=localDay(now,zone);
   const view=daily?'daily':target;
   const cacheKey=JSON.stringify([guild,uid||null,uid&&!daily?'personal':view,lang,days,end,zone]);

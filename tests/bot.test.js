@@ -25,7 +25,7 @@ test('personal settings use DMs, while server settings and normal reports stay p
     return Response.json({id:'77'});
   };
   let time=now;
-  for(const name of ['privacy','hidden','optout','optin','tz','tz reset','tz Europe/London']){
+  for(const name of ['privacy','hidden','optout','optin']){
     const reply=post('fs!stats '+name,{},time+=3000);
     assert.equal(reply.direct,true);
     const delivered=await deliver(api,'test',message,reply,render(reply),request);
@@ -33,7 +33,7 @@ test('personal settings use DMs, while server settings and normal reports stay p
   }
   const delivered=await deliver(api,'test',message,{direct:true},{embed:{title:'Private'}},request);
   assert.deepEqual(delivered,{channel:'55',id:'77'});
-  for(const name of ['tz server','help','me','lang','about privacy']){
+  for(const name of ['tz','tz reset','tz set','tz set Europe/London','help','me','lang','about privacy']){
     assert.ok(!post('fs!stats '+name,{},time+=3000).direct);
   }
   assert.match(locale('ja').languageHint,/To switch to English.*fs!stats lang en/);

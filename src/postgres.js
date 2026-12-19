@@ -67,6 +67,10 @@ export class PostgresStats extends VoiceTracker {
     await schema(this.pool);
     if(requireMigration && !(await this.pool.query("SELECT 1 FROM fl_migrations WHERE name='sqlite-jst-v1'")).rows.length)
       throw Error('SQLite detected. Stop Flusta and migrate to an empty PostgreSQL database first.');
+    // Retire only the old per-member zone, preserving privacy and language settings.
+    await this.pool.query(`WITH obsolete AS (
+      DELETE FROM fl_settings WHERE uid<>0 AND zone IS NOT NULL AND NOT (hidden OR stopped OR english)
+    ) UPDATE fl_settings SET zone=NULL WHERE uid<>0 AND zone IS NOT NULL AND (hidden OR stopped OR english)`);
     const {rows}=await this.pool.query('SELECT guild::text,uid::text,hidden,stopped,english,zone FROM fl_settings');
     for(const row of rows)this.settings.set(row.guild+'/'+row.uid,row);
     return this;
@@ -76,7 +80,7 @@ export class PostgresStats extends VoiceTracker {
   hidden(g,u){return !!this.setting(g,u)?.hidden;}
   stopped(g,u){return !!this.setting(g,u)?.stopped;}
   language(g,u){return this.setting(g,u)?.english?'en':'ja';}
-  zone(g,u){return (u && this.setting(g,u)?.zone) || this.setting(g,'0')?.zone || this.defaultZone;}
+  zone(g){return this.setting(g,'0')?.zone || this.defaultZone;}
 
   update(guild,uid,patch){
     const key=guild+'/'+uid;
@@ -87,7 +91,7 @@ export class PostgresStats extends VoiceTracker {
     this.visibilityVersion.set(guild,(this.visibilityVersion.get(guild)||0)+1);
   }
 
-  setZone(g,u,zone){this.update(g,u,{zone});}
+  setZone(g,zone){this.update(g,'0',{zone});}
   setLanguage(g,u,lang){
     if(['ja','en'].includes(lang)&&this.language(g,u)!==lang)this.update(g,u,{english:lang==='en'});
   }

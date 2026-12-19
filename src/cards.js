@@ -158,9 +158,8 @@ export function render(card, avatar, avatars=new Map()) {
   if(view==='timezone'){
     panel(24,70,952,126);
     drawIcon(c,'date',48,108,44,blue);
-    label(card.error?ui[card.error]:(card.server?ui.serverZone:ui.myZone)+'  '+card.zone,116,110,23,white,true);
-    const hint=card.error?ui.zoneHint:card.server?ui.owner:card.followsServer?ui.followsServer:
-      ui.serverZone+'  '+card.guildZone+'    ·    fs!stats tz reset';
+    label(card.error?ui[card.error]:ui.serverZone+'  '+card.zone,116,110,23,white,true);
+    const hint=card.error==='invalidZone'?ui.zoneHint:card.error?ui.serverZone+'  '+card.zone:ui.sharedZone;
     label(hint,116,156,17,dim);
   }else if(view==='language'){
     panel(24,70,952,126);
@@ -195,7 +194,7 @@ export function render(card, avatar, avatars=new Map()) {
       ['bars',ui.rankings,sea,[[' top',ui.posts],[' voice',ui.voiceTime],[' channels',ui.channelRank]]],
       ['list',ui.tools,blue,[[' lang',ui.language],[ui.en?' lang ja':' lang en',ui.switchLang],[' about',ui.botInfo],[' about privacy',ui.policy]]],
       ['account',ui.privacy+'  ·  DM',sea,[[' privacy',ui.check],[' hidden',ui.hide],[' optout',ui.optout],[' optin',ui.optin]]],
-      ['date',ui.timezone,blue,[[' tz',ui.zoneMenu],[' tz reset',ui.follow],[' tz server',ui.guildMenu],[' tz server reset',ui.resetGuild]]]
+      ['date',ui.timezone,blue,[[' tz',ui.check],[' tz set',ui.guildMenu],[' tz reset',ui.resetGuild]]]
     ];
     groups.forEach(([type,heading,tint,rows],i)=>{
       const x=24+i%2*483,y=70+Math.floor(i/2)*218;

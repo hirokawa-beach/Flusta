@@ -8,26 +8,22 @@ Flusta saves your English preference with your user and server IDs until you swi
 
 ## Private replies
 
-Flusta sends the results of `fs!stats privacy`, `hidden`, `optout`, `optin` and personal `fs!stats tz` commands to your DMs. **Your original command stays visible in the channel.** Use `fs!stats tz` without a city to choose privately in DMs. If delivery fails, your settings stay private and any changes already made remain in effect. Server time zone settings and report images still appear in the channel.
+Flusta sends the results of `fs!stats privacy`, `hidden`, `optout` and `optin` to your DMs. **Your original command stays visible in the channel.** If delivery fails, your settings stay private and any changes already made remain in effect. Server time zone settings and report images still appear in the channel.
 
 ## Time zones
 
-The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Server (`MANAGE_GUILD`) can change or reset the server time zone. Your personal time zone follows each server by default. Choosing a city overrides that setting for this server only. Use `fs!stats tz reset` to follow the server again.
-
-On PostgreSQL, `fs!stats tz` lists regions from west to east. Pick a number, then react with the symbol beside a city to save. The bot keeps only the selected number, available symbols and ⏮️. Each region fits on one screen with up to five choices. Cities in a region with matching offsets and seasonal rules share a row. The first city supplies the saved time zone. Enter a specific zone directly if needed. Choose 3️⃣ → 🔴 for London or 9️⃣ on the region list for UTC. ⏮️ returns to the region list. Local times and UTC offsets reflect daylight saving time. Only the requester can use the menu, for five minutes. If your city is missing or reactions are unavailable, enter the zone directly as shown below.
-
-PostgreSQL installations support UTC and IANA zone names. Flusta stores preferences by server and user ID independently of language and privacy settings.
+The server owner and members with Administrator (`ADMINISTRATOR`) or Manage Server (`MANAGE_GUILD`) can change or reset the server time zone. Member reports, rankings and heatmaps use the same server time zone for everyone. Language and privacy settings remain personal.
 
 | Command | Effect |
 | --- | --- |
-| `fs!stats tz` | Check both time zones and pick a city for personal reports on PostgreSQL |
-| `fs!stats tz America/New_York` | Change the time zone for member reports you request |
-| `fs!stats tz reset` | Follow the server time zone |
-| `fs!stats tz server` | Check the server time zone. Authorized members can pick a city on PostgreSQL |
-| `fs!stats tz server Europe/London` | Set the zone for server reports, leaderboards and heatmaps (requires permission) |
-| `fs!stats tz server reset` | Restore the operator’s default (requires permission) |
+| `fs!stats tz` | Check the server time zone (everyone) |
+| `fs!stats tz set` | Choose a region and city (requires permission) |
+| `fs!stats tz set Europe/London` | Set an IANA time zone or UTC directly (requires permission) |
+| `fs!stats tz reset` | Restore the operator’s default (requires permission) |
 
-Member reports use the viewer’s date boundaries for all metrics, including rank. A server leaderboard can therefore cover a different period. When clocks fall back, the heatmap combines both occurrences of the repeated hour.
+Changes require PostgreSQL. The menu appears in the channel and only the requester can use it for five minutes. Select a region number, then a city symbol to save. Choose 3️⃣ → 🔴 for London, 9️⃣ for UTC or ⏮️ to return to the regions. Grouped cities use the first city’s rules.
+
+When clocks fall back, the heatmap combines both occurrences of the repeated hour.
 
 SQLite and imported history use Japan Standard Time (JST). The original event times are unavailable. Flusta keeps imported dates and hours in JST and adds a note to reports that combine them with another zone. Totals and streaks across the transition may differ from a report recorded entirely in local time.
 
@@ -54,7 +50,7 @@ Start with `fs!stats` or select Flusta from the mention list and type `!stats` a
 | `fs!stats about usage` | Usage guide |
 | `fs!stats about privacy` | Privacy policy. The older `fs!stats about data` alias also works. |
 
-Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in the selected time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
+Append a number from 1 to 90 to a report command. Reports default to 14 calendar days including today in the server time zone. The personal comparison table always shows today, the last 7 days and the last 14 days. Regular report commands have a two-second cooldown per channel.
 
 The person who requested the About embed can switch pages for five minutes. Select 📖 for help or 🔒 for the privacy policy. Select the same reaction again to return to the overview. Flusta needs **Embed Links** for this reply and **Add Reactions** for navigation.
 

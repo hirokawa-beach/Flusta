@@ -16,7 +16,7 @@
 
 Send `fs!stats` to see the last 14 days of messages, voice activity and rankings in one image. You can invite Flusta without downloading anything or creating a bot token.
 
-**Send `fs!stats lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!stats lang ja` to return to Japanese, the default. Language and time zone settings are independent.
+**Send `fs!stats lang en` to switch to English.** Flusta remembers your choice separately for each server. Use `fs!stats lang ja` to return to Japanese, the default. Everyone uses the same server time zone.
 
 ![Server report showing daily messages, voice hours, channel shares and member rankings](docs/images/en/server.png)
 
@@ -50,7 +50,7 @@ Flusta starts counting events after it joins. An empty first report is normal. L
 | `fs!stats heatmap` | Busiest days and hours |
 | `fs!stats about` | Bot information, help and privacy policy |
 
-Choose 1–90 calendar days, including today in the report’s time zone. On PostgreSQL, check your zone with `fs!stats tz` or change it with `fs!stats tz Europe/London`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
+Choose 1–90 calendar days including today in the server time zone. Check it with `fs!stats tz`. On PostgreSQL, the owner or members with Administrator or Manage Server can change it with `fs!stats tz set`. You can also mention the bot with `@Flusta !stats`. See [all commands and counting rules](docs/usage.en.md).
 
 ## Data and privacy
 

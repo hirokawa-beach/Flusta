@@ -62,14 +62,11 @@ function cityClock(id,now){
   return {time:parts.hour+':'+parts.minute,offset:offset==='UTC'?'UTC+0':offset};
 }
 
-export function zonePicker({server,zone,guildZone,followsServer,guildName},lang,save){
+export function zonePicker({zone},lang,save){
   const en=lang==='en';
-  const title=server?(en?'Server time zone':'サーバーのタイムゾーン'):
-    (en?'Your time zone':'個人のタイムゾーン')+(guildName?' · '+guildName:'');
-  const current=(en?'You · ':'自分 · ')+zone;
-  const status=followsServer?(en?'Following server · ':'サーバーに連動中 · ')+guildZone:
-    [server?'':current,(en?'Server · ':'サーバー · ')+guildZone].filter(Boolean).join('  /  ');
-  const example='fs!stats tz '+(server?'server ':'')+'Europe/London';
+  const title=en?'Server time zone':'サーバーのタイムゾーン';
+  const status=(en?'Current · ':'現在 · ')+zone;
+  const example='fs!stats tz set Europe/London';
   function controls(index){
     if(index===0)return digits;
     return [digits[index-1],...cities.slice(0,regions[index-1].length-2),zoneButtons[9]];
